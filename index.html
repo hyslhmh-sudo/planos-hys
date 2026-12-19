@@ -2232,7 +2232,7 @@ async function armarCroquis(){
   g.fillStyle='#0D313F';g.fillRect(u(m),u(py),u(W-2*m),u(.4));
   try{const lg=await cargarImg('hysl.png');const lh=11,lw2=lh*lg.width/lg.height;g.drawImage(lg,u(W/2-lw2/2),u(py+1.8),u(lw2),u(lh))}catch(e){g.fillStyle='#0D313F';g.font=F(700,3.4);g.textAlign='center';g.fillText('Hospitales más seguros para las personas',u(W/2),u(py+5));g.textAlign='left'}
   g.fillStyle='#4A5560';g.font=F(600,2.8);g.textBaseline='top';g.fillText('Servicio de Higiene y Seguridad Laboral',u(m),u(py+2.5));
-  g.font=F(400,2.5);g.fillText('Croquis orientativo sobre plano de obra: verificar en el lugar.',u(m),u(py+6.5));
+  
   g.textAlign='right';g.fillText('Marco: Ley 19.587 y Dto. 351/79 (condiciones de higiene y seguridad);',u(W-m),u(py+2.5));g.fillText('Res. SRT 905/2015 (funciones del Servicio de Higiene y Seguridad).',u(W-m),u(py+6.5));g.textAlign='left';
   };
   await pie();
