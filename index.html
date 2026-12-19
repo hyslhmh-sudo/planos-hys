@@ -306,7 +306,7 @@ dialog p,dialog li{font-size:14px}
   <div class="chk" id="qCircs"></div></div>
   <div class="campo" id="qTelBox" style="margin-top:8px">Teléfonos de emergencia (uno por renglón; salen destacados, para el croquis que se pega en la pared). Vienen cargados los de la ciudad; lo que cambies acá queda guardado para todo el establecimiento<textarea id="qTel" placeholder="Ej.: Emergencias 911"></textarea></div>
   <div class="campo" style="margin-top:8px">Observaciones (salen al pie del croquis)<textarea id="qObs"></textarea></div>
-  <div class="campo">Elaboró<input id="qElab" value="Servicio de Higiene y Seguridad Laboral"></div>
+  <input id="qElab" type="hidden" value="">
   <p class="nota" id="qMsg"></p>
   <div class="pie"><button id="qCerrar" type="button">Cerrar</button><button id="qPrev" type="button"><span class="ms">preview</span>Vista previa</button><button id="qPng" type="button"><span class="ms">image</span>PNG</button><button id="qServ" type="button" hidden title="Un PDF con una hoja por servicio, sin «Usted está aquí»"><span class="ms">view_module</span>Todos los servicios (PDF)</button><button id="qTodos" type="button" hidden title="Un PDF con una hoja por cada «Usted está aquí» de este plano"><span class="ms">library_books</span>Todos los carteles (PDF)</button><button id="qLista" type="button" title="Copia la lista de carteles para pegar en Google Sheets"><span class="ms">content_copy</span>Lista de carteles</button><button id="qPdf" class="pri" type="button"><span class="ms">picture_as_pdf</span>Descargar PDF</button></div>
 </dialog>
@@ -2126,11 +2126,10 @@ async function armarCroquis(){
   g.fillStyle='#0D313F';g.fillRect(u(m),u(m),u(W-2*m),u(16));
   const hoy=new Date(),f=`${String(hoy.getDate()).padStart(2,'0')}/${String(hoy.getMonth()+1).padStart(2,'0')}/${hoy.getFullYear()}`;
   const ajustar=(t,w,s0,smin,anchoMax)=>{let s=s0;g.font=F(w,s);while(g.measureText(t).width>anchoMax&&s>smin){s-=.2;g.font=F(w,s)}if(g.measureText(t).width>anchoMax){while(t.length>1&&g.measureText(t+'…').width>anchoMax)t=t.slice(0,-1);t=t.trimEnd()+'…'}return t};
-  const tVer='Versión 0 · '+f,tElab='Elaboró: '+($('#qElab').value||'s/d');g.font=F(600,3.8);const aVer=g.measureText(tVer).width;g.font=F(400,3.2);const aElab=g.measureText(tElab).width;
+  const tVer=f;g.font=F(600,4);const aVer=g.measureText(tVer).width;
   g.fillStyle='#fff';g.textBaseline='middle';
-  const tTit=ajustar($('#qTitulo').value+(extra||''),700,6.2,4,u(W-2*m-8-6)-aVer);g.fillText(tTit,u(m+4),u(m+6));
-  const tSub=ajustar(`${p.est} · ${p.nombre}${esBase?' · Plano base':C()?' · Archivo: '+nombreTema(C())+(cvAct()?' · Corrientes: '+[...cvAct().subs].filter(s=>(cuentaCorr(cvAct().tema)[s]||0)>0).map(s=>(subPorId(s)||{}).n).filter(Boolean).join(', '):''):''}`,400,3.6,2.8,u(W-2*m-8-6)-aElab);g.fillText(tSub,u(m+4),u(m+12));
-  g.textAlign='right';g.font=F(600,3.8);g.fillText(tVer,u(W-m-4),u(m+6));g.font=F(400,3.2);g.fillText(tElab,u(W-m-4),u(m+12));g.textAlign='left';
+  const tTit=ajustar($('#qTitulo').value+(extra||''),700,6.6,4,u(W-2*m-8-8)-aVer);g.fillText(tTit,u(m+4),u(m+8));
+  g.textAlign='right';g.font=F(600,4);g.fillText(tVer,u(W-m-4),u(m+8));g.textAlign='left';
   };
   hdr();
   // mapa
