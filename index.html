@@ -45,6 +45,7 @@ header button.pri{background:#fff;color:var(--azul);border-color:#fff}
   <button id="bDeshacer" title="Deshacer (Ctrl+Z)"><span class="ms">undo</span></button>
   <button id="bAhora"><span class="ms">directions</span>¿Qué hago ahora?</button>
   <button id="bAyuda"><span class="ms">help</span>Ayuda</button>
+  <button id="bClaude" title="Copia lo que estás viendo y abre el proyecto Portal HyS en Claude para preguntar"><span class="ms">forum</span>Preguntarle a Claude</button>
   <button id="bConex" title="Conexión con la planilla de datos (Apps Script)"><span class="ms">cloud_sync</span>Conexión</button>
   <span id="estado">Conectando…</span>
 </header>
@@ -403,6 +404,7 @@ dialog p,dialog li{font-size:14px}
   <section class="aySec" id="ay-arch"><h4>Archivos de trabajo</h4>
   <ul>
     <li><b>Dónde están los archivos de trabajo:</b> arriba, en el selector <b>Archivo</b>, al lado del plano; también en «3. Tema» › «Archivos de trabajo de este plano», con su tema y la cantidad de elementos. Un archivo de trabajo no es un plano nuevo: está dentro del plano que usa. Abajo a la izquierda del plano siempre dice cuál está abierto.</li>
+    <li><b>Preguntarle a Claude:</b> el botón de arriba arma un texto con el establecimiento, el plano, el archivo y lo que tenés seleccionado. Escribís tu duda al final, tocás «Copiar y abrir Claude» y en el proyecto Portal HyS de claude.ai pegás el texto (Ctrl+V) en un chat nuevo. Ahí Claude conoce la herramienta y puede corregirla si hace falta.</li>
     <li><b>Dónde se abre un archivo de trabajo:</b> arriba, al lado del plano, está el selector <b>Archivo</b>: «Plano base (protegido)», cada archivo de trabajo de ese plano con la cantidad de elementos que tiene, y «+ Nuevo archivo…». Si estás en el plano base y el plano tiene archivos con circuitos o puntos, aparece arriba del plano el aviso amarillo «Estás en el plano base» con el botón <b>Abrir ese archivo</b>. Con la <b>X</b> del aviso lo cerrás: no vuelve a salir en ese plano (en esa computadora). Los datos de cada ruta (horario, frecuencia, responsable, medio) se ven al tocar la ruta con su archivo abierto.</li>
     <li>El plano base no se modifica. Cada vez que trabajás un tema sobre un plano, creá un archivo nuevo con «Nuevo archivo»: por ejemplo, primero «Residuos peligrosos», después «Incendio y extintores», después «Evacuación» de un servicio.</li>
     <li>Cada archivo guarda sus propios circuitos y puntos, y saca su propio croquis con el nombre del archivo. Cambiás de archivo tocándolo en la lista «Archivos de trabajo de este plano» (sección 2 del panel derecho), que también muestra cuántos elementos tiene cada uno.</li>
@@ -2362,6 +2364,25 @@ $('#bRepet').onclick=()=>{const dr=depsRepetidos();if(dr.length){gAbrir('Depósi
 
 
 
+/* ---------- Preguntarle a Claude: copia el contexto y abre el proyecto Portal HyS en claude.ai ---------- */
+const URL_PROYECTO_CLAUDE='https://claude.ai/project/01a17c9c-79c0-7045-8724-ec4444c65fec';
+function contextoClaude(){const p=P(),t=id=>{const s=$(id);return s&&s.selectedIndex>=0?s.options[s.selectedIndex].text:''};
+  const L=['Duda sobre la herramienta «Circuitos sobre planos HyS»'];
+  L.push('Versión: '+(window.claude?'herramienta de claude.ai':'versión propia (GitHub + Drive)'));
+  if(p){L.push('Establecimiento: '+(p.est||'s/d'));L.push('Plano: '+(t('#selPlano')||p.id)+' (id '+p.id+')');L.push('Archivo: '+(t('#selArch')||'Plano base (protegido)'));
+    const k=S.cap&&S.capas&&S.capas[S.cap];if(k){const tm=temaK(k);L.push('Tema: '+(tm?tm.n:'s/d'))}}
+  else L.push('Plano: ninguno abierto');
+  const sid=S.sel&&S.sel.id,c=sid&&S.circ[sid],m=sid&&S.marc[sid];
+  if(c)L.push('Seleccionado: ruta «'+(c.nombre||'s/d')+'» ('+tipo(c.tipo).n+')');
+  else if(m)L.push('Seleccionado: punto '+(m.n||'')+' «'+(m.nombre||mtipo(m.tipo).n)+'» ('+mtipo(m.tipo).n+')');
+  if(S.modo)L.push('Modo en curso: '+S.modo);
+  L.push('','Mi duda: ');return L.join('\n')}
+function preguntarClaude(){const tx=contextoClaude();
+  gAbrir('Preguntarle a Claude',`<p class="nota">1) Escribí tu duda al final del texto. 2) Tocá <b>Copiar y abrir Claude</b>. 3) En el proyecto Portal HyS, pegá el texto (Ctrl+V) en un chat nuevo y envialo.</p><textarea id="pcTxt" rows="9" style="width:100%;font:inherit;font-size:13px;box-sizing:border-box">${esc(tx)}</textarea>`,
+  [['Cancelar',gCerrar],['<span class="ms">open_in_new</span>Copiar y abrir Claude',async()=>{const v=$('#pcTxt').value;let ok=false;try{await navigator.clipboard.writeText(v);ok=true}catch(e){try{const a=$('#pcTxt');a.select();ok=document.execCommand('copy')}catch(e2){}}
+    const w=window.open(URL_PROYECTO_CLAUDE,'_blank','noopener');$('#gMsg').innerHTML=(ok?'Texto copiado. ':'No se pudo copiar solo: seleccioná el texto y copialo con Ctrl+C. ')+(w?'Se abrió Claude en otra pestaña: pegalo con Ctrl+V.':`Abrí <a href="${URL_PROYECTO_CLAUDE}" target="_blank" rel="noopener">el proyecto Portal HyS en Claude</a> y pegalo con Ctrl+V.`)},true]]);
+  setTimeout(()=>{const a=$('#pcTxt');if(a){a.focus();a.setSelectionRange(a.value.length,a.value.length)}},50)}
+$('#bClaude').onclick=preguntarClaude;
 /* ---------- ayuda: índice y buscador ---------- */
 {const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const lis=[...document.querySelectorAll('#dlgAyuda .aySec li')];lis.forEach(li=>{li.dataset.o=li.innerHTML;li.dataset.t=norm(li.textContent)});
  const filtrar=()=>{const q=norm($('#ayBus').value.trim()),ps=q.split(/\s+/).filter(Boolean);let n=0;
