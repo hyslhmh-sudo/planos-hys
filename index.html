@@ -2120,7 +2120,7 @@ async function armarCroquis(){
   await document.fonts.load('600 16px "Plus Jakarta Sans"').catch(()=>{});
   const F=(w,s)=>`${w} ${u(s)}px "Plus Jakarta Sans",Helvetica,Arial,sans-serif`;
   g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
-  const m=8,esHospQ=tipoEstDe(p.est)==='hosp',zq=esHospQ?.8:.88;let colW=ref2?0:hoja==='a3'?(esHospQ?94:102):(esHospQ?76:84);
+  const m=8,esHospQ=tipoEstDe(p.est)==='hosp';let zq=esHospQ?.8:.88;let colW=ref2?0:hoja==='a3'?(esHospQ?94:102):(esHospQ?76:84);
   // encabezado
   const hdr=(extra)=>{
   g.fillStyle='#0D313F';g.fillRect(u(m),u(m),u(W-2*m),u(16));
@@ -2187,8 +2187,10 @@ async function armarCroquis(){
   g.strokeStyle='#0D313F';g.lineWidth=u(.3);g.strokeRect(ox,oy,u(mw),u(mh));
   // columna de referencias
   let cx=0,cy=my,multi=false,yTop=my,xCol=0;
-  const lim=n=>{if(cy<=H-m-n)return false;if(multi&&xCol+2*colW+6<=W-m+.5){cx+=colW+6;xCol+=colW+6;cy=yTop;return false}return true};
-  const columna=async()=>{const linea=(t,w,s,col)=>{s*=zq;g.fillStyle=col||'#33404a';g.font=F(w,s);g.textBaseline='top';const pal=String(t).split(' ');let l='';for(const pa of pal){const pr=l?l+' '+pa:pa;if(g.measureText(pr).width>u(colW-2-(cx-xCol))&&l){g.fillText(l,u(cx),u(cy));cy+=s*1.28;l=pa}else l=pr}if(l){g.fillText(l,u(cx),u(cy));cy+=s*1.28}};
+  const yFin=H-m-17;let desb=false;
+  const lim=n=>{if(cy<=yFin-Math.max(0,n-14))return false;if(multi&&xCol+2*colW+6<=W-m+.5){cx+=colW+6;xCol+=colW+6;cy=yTop;return false}return true};
+  const columna=async()=>{const linea=(t,w,s,col)=>{s*=zq;g.fillStyle=col||'#33404a';g.font=F(w,s);g.textBaseline='top';const pal=String(t).split(' ');let l='';for(const pa of pal){const pr=l?l+' '+pa:pa;if(g.measureText(pr).width>u(colW-2-(cx-xCol))&&l){esc1(l,s);l=pa}else l=pr}if(l)esc1(l,s)};
+  const esc1=(l,s)=>{if(cy+s>yFin){if(multi&&xCol+2*colW+6<=W-m+.5){const d=cx-xCol;cx+=colW+6;xCol+=colW+6;cx=xCol+d;cy=yTop}else{desb=true;return}}g.fillText(l,u(cx),u(cy));cy+=s*1.28};
   const titulo=t=>{cy+=1.1;g.fillStyle='#0D313F';g.fillRect(u(cx),u(cy),u(colW),u(.35));cy+=1.2;linea(t,700,3.6,'#0D313F');cy+=.4};
   if(mAq){const sa=salidaAqui(mAq,circsPlano());titulo('Hacia dónde salir');if(sa){linea(sa.lado==='al frente'?'LA SALIDA ESTÁ AL FRENTE':sa.lado==='detrás de usted'?'LA SALIDA ESTÁ DETRÁS DE USTED':'LA SALIDA ESTÁ '+sa.lado.toUpperCase(),800,4.4,'#1B5E20');if(sa.ruta&&sa.c)linea('Seguí la ruta «'+sa.c.nombre+'».',400,3,'#1B5E20');else linea('Seguí la señalización de salida.',400,3,'#1B5E20')}else linea('Ruta de salida: s/d.',700,3.4,'#7a5200');linea('El plano está orientado según usted: lo que tiene al frente está arriba.',400,2.8)}
   if(zcQ){titulo('Zonas de circulación');for(const z of ZCs()){if(lim(22))break;const lsZ=locsQ.filter(L=>zlQ[L.cod]===z.id).map(L=>L.cod),naZ=(kq.zcPol||[]).filter(a=>a.z===z.id).length;g.globalAlpha=.55;g.fillStyle=z.c;g.fillRect(u(cx),u(cy+.3),u(8),u(4));g.globalAlpha=1;const x0=cx;cx+=10;linea(z.n,700,3.1,'#0D313F');linea(z.d.charAt(0).toUpperCase()+z.d.slice(1)+'.',400,2.8);if(lsZ.length)linea('Locales: '+lsZ.join(', ')+(naZ?` · ${naZ} área${naZ>1?'s':''}`:''),400,2.6,'#5b6770');else if(naZ)linea(`${naZ} área${naZ>1?'s':''} marcada${naZ>1?'s':''}`,400,2.6,'#5b6770');cx=x0;cy+=1}}
@@ -2223,7 +2225,7 @@ async function armarCroquis(){
   const obs=$('#qObs').value.trim();if(obs&&!lim(24)){titulo('Observaciones');linea(obs,400,2.9)}
   };
   const conLocs=ref2&&$('#qRot').value!=='nada';
-  if(!ref2){cx=W-m-colW;xCol=cx;await columna()}
+  if(!ref2){const gR=g,cs2=document.createElement('canvas');cs2.width=c.width;cs2.height=c.height;for(let i=0;i<8;i++){g=cs2.getContext('2d');desb=false;cx=W-m-colW;xCol=cx;cy=my;await columna();g=gR;if(!desb||zq<.5)break;zq*=.9}desb=false;cx=W-m-colW;xCol=cx;cy=my;await columna();if(desb)aviso('Las referencias no entran en la columna: tildá «Referencias en una segunda hoja» o elegí A3.')}
   // pie
   const pie=async()=>{
   const py=H-m-14;
