@@ -1047,8 +1047,15 @@ function ladoTipos(lista,tol){const cs=lista.filter(c=>c.visible!==false&&!esCon
 function solapa(a1,b1,a2,b2,tol){const dx=b1[0]-a1[0],dy=b1[1]-a1[1],L=Math.hypot(dx,dy);if(L<1)return false;const ux=dx/L,uy=dy/L,ex=b2[0]-a2[0],ey=b2[1]-a2[1],L2=Math.hypot(ex,ey);if(L2<1)return false;if(Math.abs(ux*ey-uy*ex)/L2>.12)return false;
   const dist=q=>Math.abs((q[0]-a1[0])*uy-(q[1]-a1[1])*ux),pr=q=>(q[0]-a1[0])*ux+(q[1]-a1[1])*uy;if(dist(a2)>tol||dist(b2)>tol)return false;const p1=pr(a2),p2=pr(b2);return Math.min(L,Math.max(p1,p2))-Math.max(0,Math.min(p1,p2))>tol}
 /* corrimiento de cada tramo: solo los tramos que comparten pasillo con otra corriente se corren, cada corriente a su lado */
-function desplSeg(pts,tp,lt,paso){if(!lt||pts.length<2)return pts;const ds=[];
-  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],T=new Set([tp]);for(const s of lt.seg)if(s.t!==tp&&(solapa(a,b,s.a,s.b,lt.tol)||solapa(s.a,s.b,a,b,lt.tol)))T.add(s.t);const o=[...T].sort();ds.push(o.length>1?(o.indexOf(tp)-(o.length-1)/2)*paso:0)}
+function desplSeg(pts,tp,lt,paso){if(!lt||pts.length<2)return pts;const ds=[];let lado=0;
+  /* cada corriente va del lado del pasillo donde se la dibujó; si están casi encima, conserva el lado del tramo anterior (así no se cruzan en las esquinas) */
+  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,lat={};lat[tp]=[0];
+    for(const s of lt.seg)if(s.t!==tp&&(solapa(a,b,s.a,s.b,lt.tol)||solapa(s.a,s.b,a,b,lt.tol))){const mx=(s.a[0]+s.b[0])/2-a[0],my=(s.a[1]+s.b[1])/2-a[1];(lat[s.t]=lat[s.t]||[]).push(mx*nx+my*ny)}
+    const tps=Object.keys(lat);if(tps.length<2){ds.push(0);continue}
+    const ml={};tps.forEach(t=>{const v=lat[t];ml[t]=v.reduce((x,y)=>x+y,0)/v.length});
+    const vals=tps.map(t=>ml[t]),centro=vals.reduce((x,y)=>x+y,0)/vals.length,abre=Math.max(...vals)-Math.min(...vals);
+    let o;if(abre>=3)o=tps.slice().sort((x,y)=>ml[x]-ml[y]);else{o=tps.slice().sort();if(lado){const r=o.indexOf(tp)-(o.length-1)/2;if(r&&Math.sign(r)!==lado)o.reverse()}}
+    const r=o.indexOf(tp)-(o.length-1)/2;if(r)lado=Math.sign(r);ds.push((abre>=3?centro:0)+r*paso)}
   if(ds.every(d=>!d))return pts;
   const nrm=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;return[-dy/L,dx/L]};
   const L=ds.map((d,i)=>{const a=pts[i],b=pts[i+1],n=nrm(a,b);return[[a[0]+n[0]*d,a[1]+n[1]*d],[b[0]+n[0]*d,b[1]+n[1]*d]]});
