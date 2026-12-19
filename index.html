@@ -2425,12 +2425,14 @@ function duplicarComo(ids){const p=P(),k=C();ids=ids.filter(id=>S.circ[id]);if(!
   const ot=$('#dcOtro');if(ot)ot.onchange=e=>{if(e.target.value)hacer(e.target.value)}}
 /* ---------- selector de archivo arriba, junto al plano, y aviso cuando estás en el plano base ---------- */
 var archFirma='';
+const avCerrS=new Set();
+function avCerr(){let l=[];try{l=JSON.parse(localStorage.getItem('circuitos-hys-avcerr')||'[]')}catch(e){}return [...new Set([...l,...avCerrS])]}
 function llenarArch(){const s=$('#selArch'),p=P();if(!s)return;const ks=p?capasPlano():[];
   const cuenta=id=>Object.values(S.circ).filter(c=>c.pid===p.id&&(c.cap||'')===id&&!esCons(c)).length+Object.values(S.marc).filter(m=>m.pid===p.id&&(m.cap||'')===id&&!esBaseM(mtipo(m.tipo))).length;
   const firma=(p?p.id:'')+'|'+S.cap+'|'+ks.map(k=>k.id+':'+k.nombre+':'+cuenta(k.id)).join(',');
   if(firma!==archFirma){archFirma=firma;s.innerHTML=`<option value="">Plano base (protegido)</option>${ks.map(k=>`<option value="${esc(k.id)}">${esc(k.nombre)} (${cuenta(k.id)})</option>`).join('')}<option value="__nuevo">+ Nuevo archivo…</option>`;s.value=S.cap||''}
   const av=$('#avisoArch');if(!av)return;const conCosas=ks.filter(k=>cuenta(k.id)>0).sort((a,b)=>cuenta(b.id)-cuenta(a.id));
-  if(p&&!S.cap&&!S.editBase&&conCosas.length&&!S.modo){const k=conCosas[0];av.hidden=false;av.innerHTML=`<span class="ms">info</span><span>Estás en el <b>plano base</b>. Tus circuitos y puntos están en: <b>${esc(k.nombre)}</b>${conCosas.length>1?` y ${conCosas.length-1} archivo${conCosas.length>2?'s':''} más`:''}.</span><button type="button" class="pri" id="avAbrir" style="min-height:32px"><span class="ms">folder_open</span>Abrir ese archivo</button>`;$('#avAbrir').onclick=()=>elegirCapa(k.id,true)}
+  if(p&&!S.cap&&!S.editBase&&conCosas.length&&!S.modo&&!avCerr().includes(p.id)){const k=conCosas[0];av.hidden=false;av.innerHTML=`<span class="ms">info</span><span>Estás en el <b>plano base</b>. Tus circuitos y puntos están en: <b>${esc(k.nombre)}</b>${conCosas.length>1?` y ${conCosas.length-1} archivo${conCosas.length>2?'s':''} más`:''}.</span><button type="button" class="pri" id="avAbrir" style="min-height:32px"><span class="ms">folder_open</span>Abrir ese archivo</button><button type="button" id="avCerrar" title="Cerrar este aviso (no vuelve a salir en este plano)" aria-label="Cerrar aviso" style="min-height:32px;min-width:32px;padding:0 6px;background:transparent;border:0;cursor:pointer"><span class="ms">close</span></button>`;$('#avAbrir').onclick=()=>elegirCapa(k.id,true);$('#avCerrar').onclick=()=>{const l=avCerr();l.push(p.id);try{localStorage.setItem('circuitos-hys-avcerr',JSON.stringify(l))}catch(e){}avCerrS.add(p.id);av.hidden=true;av.innerHTML=''}}
   else{av.hidden=true;av.innerHTML=''}}
 $('#selArch').onchange=e=>{const v=e.target.value;if(v==='__nuevo'){e.target.value=S.cap||'';abrirSeccion('acc-archivo');setTimeout(()=>{const b=$('#kNuevo');if(b)b.click()},30);return}elegirCapa(v,true)};
 /* ---------- puertas: posición exacta, ancho de paso y control de salidas (Dto. 351/79, Anexo VII) ---------- */
