@@ -130,12 +130,13 @@ footer img{width:260px;max-width:80%;display:block;margin:8px auto}
     <div class="tarjeta">
       <h3>Qué hay en el local</h3>
       <p class="peq" style="margin-top:0">Contar, no pesar. Papel, cartón y biblioratos en <b>resmas A4 equivalentes</b>; plásticos en hojas en <b>resmas de láminas plásticas</b>. Los muebles de chapa no arden: se cuenta lo que tienen adentro.</p>
-      <div id="fObjs"></div>
-      <h3>Equipamiento del HMH</h3>
-      <p class="peq" style="margin-top:0">Si hay algo del equipamiento o mobiliario del HMH que no está arriba, buscalo y sumalo (por ejemplo: cortina, heladera, colchón, carro).</p>
-      <input id="bEq" type="search" placeholder="Buscar en el equipamiento del HMH" autocomplete="off">
+      <label style="display:block;font-size:14px">Elegí un objeto de la lista desplegable<select id="fSel"></select></label>
+      <p class="peq" style="margin:6px 0 0">Cada objeto que elegís se suma abajo: ajustá la cantidad con − / +. Para quitarlo, dejalo en 0.</p>
+      <input id="bEq" type="search" placeholder="…o buscalo escribiendo (por ejemplo: cortina, heladera, colchón)" autocomplete="off" style="margin-top:8px">
       <div id="rEq"></div>
-      <div id="fEq"></div>
+      <h3>Objetos cargados en este local</h3>
+      <div id="fEq"><p class="peq" id="fVacio">Todavía no sumaste ningún objeto.</p></div>
+      <div id="fObjs" class="oculto"></div>
       <h3>Otros objetos</h3>
       <div id="fOtros"></div>
       <button class="btn" id="bOtro" style="margin-top:8px"><span class="ms">add</span>Agregar otro objeto</button>
@@ -170,7 +171,7 @@ footer img{width:260px;max-width:80%;display:block;margin:8px auto}
     <li>En el inicio tocá el botón rojo <b>«Cargar un local»</b>. Elegí planta baja o alta: aparecen todos los locales de esa planta. Los que ya tienen ficha aparecen con el tilde verde.</li>
     <li>Si el local no está en la lista (nuevo, dividido o distinto del plano), tocá «Cargar un local que no está en la lista».</li>
     <li>Tocá el local (o buscalo por número, por ejemplo L117). El número es el del plano impreso.</li>
-    <li>Marcá si coincide con el plano, sacá o subí hasta 5 fotos y cargá la cantidad de cada objeto con − / +.</li>
+    <li>Marcá si coincide con el plano y sacá o subí hasta 5 fotos. En «Qué hay en el local» elegí cada objeto de la <b>lista desplegable</b> (o buscalo escribiendo): se suma abajo y ajustás la cantidad con − / +.</li>
     <li>Si hay algo que no está en la lista, tocá «Agregar otro objeto», describilo y poné los kilos estimados.</li>
     <li>Tildá quiénes relevaron y tocá «Guardar ficha».</li>
   </ol>
@@ -287,8 +288,11 @@ function abrirFicha(cod,nuevo){
   $('#fTit').textContent=`${l.cod} · ${l.planta==='PB'?'Planta baja':'Planta alta'}`;
   $('#fDatos').innerHTML=`${l.relevar!=='No'?`<span class="tag ${l.relevar==='Modelo'?'t-mod':'t-crit'}">${esc(l.relevar==='Modelo'?'Local modelo':'Local crítico')}</span>`:''}<br>${esc(l.servicio)} · ${esc(l.sector)} · ${l.m2?String(l.m2).replace('.',','):'s/d'} m²${l.nombre||l.dwg?'<br>En el plano: '+esc(l.nombre||l.dwg):''}${D.hechos[l.planta+'|'+l.cod]?'<br><b>Este local ya tiene una ficha del '+esc(D.hechos[l.planta+'|'+l.cod])+'.</b> Si cargás otra, anotá en observaciones si la reemplaza.':''}${nuevo?'':detalleLocal(l)}`;
   {const tipos=[...new Set(D.locales.map(x=>x.tipo).concat(D.tiposExtra||[]))].filter(t=>t&&t!=='s/d').sort();$('#fTipo').innerHTML=(l.tipo==='s/d'?'<option value="s/d">Sin definir (s/d)</option>':'')+tipos.map(t=>`<option ${t===l.tipo?'selected':''}>${esc(t)}</option>`).join('')+'<option value="__otro">Otro tipo (escribirlo)…</option>';$('#fTipoOtro').classList.add('oculto');$('#fTipoOtro').value='';$('#fNom').value=l.nombre||l.dwg||''}
+  {const g={},rel=objs();D.catalogo.filter(c=>!/^Otro/i.test(c.objeto)).forEach(c=>{const k=rel.includes(c)?'De la lista de relevamiento':(c.grupo||'Equipamiento del HMH');(g[k]=g[k]||[]).push(c)});
+   const orden=Object.keys(g).sort((a,b)=>a==='De la lista de relevamiento'?-1:b==='De la lista de relevamiento'?1:a.localeCompare(b));
+   $('#fSel').innerHTML='<option value="">— Elegí un objeto —</option>'+orden.map(k=>`<optgroup label="${esc(k)}">`+g[k].map(c=>`<option value="${esc(c.objeto)}">${esc(c.objeto)}${c.como?' · '+esc(c.como):''}</option>`).join('')+'</optgroup>').join('')}
   $('#fObjs').innerHTML=objs().map((c,i)=>`<div class="obj"><div>${esc(c.objeto)}${c.como?`<div class="peq">${esc(c.como)}</div>`:''}</div><div class="cnt"><button data-m="${i}" aria-label="Uno menos">−</button><input data-c="${i}" inputmode="decimal" value="" placeholder="0" aria-label="Cantidad de ${esc(c.objeto)}"><button data-p="${i}" aria-label="Uno más">+</button></div></div>`).join('');
-  $('#fOtros').innerHTML='';$('#fEq').innerHTML='';$('#rEq').innerHTML='';$('#bEq').value='';$('#fObs').value='';$('#fSin').checked=false;$('#fQuienOtro').value='';
+  $('#fOtros').innerHTML='';$('#fEq').innerHTML='<p class="peq" id="fVacio">Todavía no sumaste ningún objeto.</p>';$('#rEq').innerHTML='';$('#bEq').value='';$('#fObs').value='';$('#fSin').checked=false;$('#fQuienOtro').value='';
   $('#fQuien').innerHTML=PERSONAS.map(p=>`<label class="chip ${F.quien.includes(p)?'on':''}"><input type="checkbox" value="${esc(p)}" ${F.quien.includes(p)?'checked':''} style="display:none">${esc(p)}</label>`).join('');
   $$('[data-co]').forEach(b=>b.classList.remove('on'));pintarFotos();
   mostrar('vFicha');
@@ -309,10 +313,13 @@ $('#bNuevo').onclick=()=>{const tipos=[...new Set(D.locales.map(l=>l.tipo))].fil
 $('#nAbrir').onclick=()=>{const cod=$('#nCod').value.trim();if(!cod){aviso('Escribí el número o nombre del local.');return}const m2=parseFloat($('#nM2').value.replace(',','.'))||null;$('#dNuevo').close();abrirFicha(cod,{planta:S.pl,cod,tipo:$('#nTipo').value,servicio:$('#nServ').value.trim()||'s/d',sector:'s/d',m2,relevar:'No',nombre:'',dwg:''})};
 const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 $('#bEq').oninput=e=>{const q=norm(e.target.value).trim();if(q.length<3){$('#rEq').innerHTML='';return}
-  const r=D.catalogo.filter(c=>c.ficha===false&&q.split(/\s+/).every(w=>norm(c.objeto).includes(w))).slice(0,12);
+  const r=D.catalogo.filter(c=>!/^Otro/i.test(c.objeto)&&q.split(/\s+/).every(w=>norm(c.objeto).includes(w))).slice(0,12);
   $('#rEq').innerHTML=r.length?r.map(c=>`<button class="btn" style="width:100%;justify-content:flex-start;margin-top:6px;text-align:left" data-eq="${esc(c.objeto)}"><span class="ms">add</span>${esc(c.objeto)}<span class="peq" style="margin-left:auto">${esc(c.grupo)}</span></button>`).join(''):'<p class="peq">Nada con esas palabras. Usá «Agregar otro objeto».</p>'};
-$('#rEq').onclick=e=>{const b=e.target.closest('[data-eq]');if(!b)return;const n=b.dataset.eq;if($(`#fEq [data-eqn="${CSS.escape(n)}"]`)){aviso('Ya está en la lista.');return}
-  const d=document.createElement('div');d.className='obj';d.dataset.eqn=n;d.innerHTML=`<div>${esc(n)}</div><div class="cnt"><button data-em aria-label="Uno menos">−</button><input data-ec inputmode="decimal" value="1" aria-label="Cantidad de ${esc(n)}"><button data-ep aria-label="Uno más">+</button></div>`;$('#fEq').appendChild(d);F.cant[n]=1;$('#rEq').innerHTML='';$('#bEq').value=''};
+function sumarObj(n){if(!n)return;const ya=$(`#fEq [data-eqn="${CSS.escape(n)}"]`);if(ya){const i=ya.querySelector('[data-ec]');i.value=(parseFloat(String(i.value).replace(',','.'))||0)+1;F.cant[n]=+i.value;aviso('Ya estaba: le sumé uno.');return}
+  const v=$('#fVacio');if(v)v.remove();
+  const d=document.createElement('div');d.className='obj';d.dataset.eqn=n;d.innerHTML=`<div>${esc(n)}</div><div class="cnt"><button data-em aria-label="Uno menos">−</button><input data-ec inputmode="decimal" value="1" aria-label="Cantidad de ${esc(n)}"><button data-ep aria-label="Uno más">+</button></div>`;$('#fEq').appendChild(d);F.cant[n]=1}
+$('#fSel').onchange=e=>{sumarObj(e.target.value);e.target.value=''};
+$('#rEq').onclick=e=>{const b=e.target.closest('[data-eq]');if(!b)return;sumarObj(b.dataset.eq);$('#rEq').innerHTML='';$('#bEq').value=''};
 $('#fEq').onclick=e=>{const d=e.target.closest('[data-eqn]');if(!d)return;const inp=d.querySelector('[data-ec]');let v=parseFloat(String(inp.value).replace(',','.'))||0;if(e.target.dataset.ep!=null)v++;else if(e.target.dataset.em!=null)v=Math.max(0,v-1);else return;inp.value=v||'';F.cant[d.dataset.eqn]=v};
 $('#fEq').oninput=e=>{const d=e.target.closest('[data-eqn]');if(d)F.cant[d.dataset.eqn]=parseFloat(String(e.target.value).replace(',','.'))||0};
 $('#fTipo').onchange=e=>{$('#fTipoOtro').classList.toggle('oculto',e.target.value!=='__otro');if(e.target.value==='__otro')$('#fTipoOtro').focus()};
