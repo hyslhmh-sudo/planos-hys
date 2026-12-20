@@ -103,6 +103,43 @@ function cargar() {
     servicio: String(r[cSv] || 's/d'), nombre: String(r[cN] || ''), dwg: String(r[cD] || ''),
     tipo: String(r[cT] || 's/d'), relevar: cR >= 0 ? String(r[cR] || 'No') : 'No'
   }));
+  // carga de fuego de cada local, con el mismo orden que usa el cálculo de sectores
+  const cK = L.col('CARGA KG/M2'), cEst = L.col('CARGA ESTIMADA CON EL MOBILIARIO'), cRef = L.col('CARGA DE REFERENCIA'), cFRef = L.col('FUENTE DE LA REFERENCIA');
+  const T = tabla('TIPOS'), cUs = T.col('CARGA QUE SE USA'), cRT = T.col('REFERENCIA (KG'), cFT = T.col('FUENTE DE LA REFERENCIA');
+  const usar = {}, refT = {};
+  T.filas.forEach(r => {
+    const u = cUs >= 0 ? num(r[cUs]) : null; if (u != null) usar[r[0]] = u;
+    const t = cRT >= 0 ? num(r[cRT]) : null; if (t != null) refT[r[0]] = { v: t, f: cFT >= 0 ? String(r[cFT] || '') : '' };
+  });
+  const filasL = L.filas.filter(r => r[cC]);
+  locales.forEach((l, i) => {
+    const r = filasL[i];
+    const med = cK >= 0 ? num(r[cK]) : null, est = cEst >= 0 ? num(r[cEst]) : null, ref = cRef >= 0 ? num(r[cRef]) : null;
+    let v = null, o = '';
+    if (med != null) { v = med; o = 'Medida en la recorrida (ficha del celular)'; }
+    else if (est != null) { v = est; o = 'Estimada con el mobiliario cargado para este local'; }
+    else if (usar[l.tipo] != null) { v = usar[l.tipo]; o = 'Promedio medido de los locales del mismo tipo'; }
+    else if (refT[l.tipo]) { v = refT[l.tipo].v; o = 'Valor del tipo de local: ' + (refT[l.tipo].f || 'hoja TIPOS'); }
+    else if (ref != null) { v = ref; o = cFRef >= 0 ? String(r[cFRef] || 'Tabla de referencia') : 'Tabla de referencia'; }
+    l.carga = v == null ? null : Math.round(v * 100) / 100;
+    l.origen = o;
+  });
+  // lo cargado en cada local: recorridas (MUESTRAS) y estimación de escritorio (MOBILIARIO POR LOCAL)
+  const fecha = x => x instanceof Date ? Utilities.formatDate(x, TZ, 'dd/MM/yyyy') : String(x || 's/d');
+  const detalle = {};
+  const sumar = (k, o) => (detalle[k] = detalle[k] || []).push(o);
+  const MU = SpreadsheetApp.getActive().getSheetByName('MUESTRAS');
+  if (MU && MU.getLastRow() > 1) MU.getRange(2, 1, MU.getLastRow() - 1, 10).getValues().forEach(r => {
+    if (!r[2]) return;
+    const kc = num(r[7]);
+    sumar(r[1] + '|' + r[2], { fecha: fecha(r[0]), origen: 'Recorrida', objeto: String(r[4]), cant: num(r[5]), kg: kc == null ? null : Math.round(kc / KCAL_MADERA * 100) / 100, quien: String(r[8] || ''), obs: String(r[9] || '') });
+  });
+  const MB = SpreadsheetApp.getActive().getSheetByName('MOBILIARIO POR LOCAL');
+  if (MB && MB.getLastRow() > 3) MB.getRange(4, 1, MB.getLastRow() - 3, 9).getValues().forEach(r => {
+    if (!r[1]) return;
+    const kg = num(r[7]);
+    sumar(r[0] + '|' + r[1], { fecha: fecha(r[8]), origen: 'Estimación de escritorio', objeto: String(r[3]), cant: num(r[4]), kg: kg == null ? null : Math.round(kg * 100) / 100, fuente: String(r[6] || ''), uso: String(r[2] || '') });
+  });
   const K = tabla('CATALOGO');
   const catalogo = K.filas.filter(r => r[0]).map(r => ({
     objeto: String(r[0]), material: String(r[1] || ''), kg: num(r[2]), pci: num(r[3]), como: String(r[4] || ''),
@@ -113,7 +150,7 @@ function cargar() {
   if (F && F.getLastRow() > 1) {
     F.getRange(2, 1, F.getLastRow() - 1, 4).getValues().forEach(r => { if (r[2]) hechos[r[1] + '|' + r[2]] = Utilities.formatDate(new Date(r[0]), TZ, 'dd/MM/yyyy'); });
   }
-  return { locales, catalogo, hechos };
+  return { locales, catalogo, hechos, detalle };
 }
 
 /* ---------------- fotos ---------------- */

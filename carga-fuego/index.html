@@ -29,6 +29,8 @@ button{font:inherit;cursor:pointer}
 .loc:last-child{border-bottom:0}
 .cod{font-weight:800;min-width:64px}
 .tag{font-size:12px;border-radius:6px;padding:2px 7px;color:#fff;white-space:nowrap}
+.carga{font-size:12px;font-weight:600;border-radius:6px;padding:2px 7px;white-space:nowrap;margin-left:6px}.q-b{background:#E3F1E6;color:#1E6B34}.q-m{background:#FFF1D6;color:#7A4F00}.q-a{background:#FBE0DE;color:#A32019}.q-sd{background:#ECEEF0;color:#5B6670}
+.det{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}.det th,.det td{border-bottom:1px solid #E3E7EA;padding:4px 3px;text-align:left;vertical-align:top}.det td.n{text-align:right;white-space:nowrap}.cajaq{background:#F4F7F9;border-radius:10px;padding:10px;margin-top:8px}
 .t-mod{background:var(--naranja)}.t-crit{background:var(--rojo)}.t-no{background:#8A949C}.t-ok{background:var(--verde)}
 .peq{font-size:13px;color:var(--gris)}
 .obj{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--linea)}
@@ -211,6 +213,19 @@ async function cargarDatos(){
   catch(e){if(!cache){$('#lista').innerHTML=`<p style="padding:12px">${esc(e.message)}</p>`}else aviso('Sin conexión: se muestran los datos guardados en el celular.')}
 }
 const hecho=l=>D.hechos[l.planta+'|'+l.cod]||pend().some(p=>p.planta===l.planta&&p.cod===l.cod)&&'sin enviar';
+const fq=v=>v==null?'s/d':String(v).replace('.',',');
+const rq=v=>v==null?['s/d','q-sd']:v<=15?['Bajo','q-b']:v<=60?['Medio','q-m']:['Alto','q-a'];
+const chipQ=l=>{const r=rq(l.carga);return `<span class="carga ${r[1]}" title="${esc(l.origen||'')}">${fq(l.carga)} kg/m² · ${r[0]}</span>`};
+function detalleLocal(l){
+  const r=rq(l.carga),it=(D.detalle||{})[l.planta+'|'+l.cod]||[];
+  let h=`<div class="cajaq"><b>Carga de fuego: <span class="carga ${r[1]}" style="margin-left:0">${fq(l.carga)} kg de madera/m² · riesgo ${r[0].toLowerCase()}</span></b><div class="peq" style="margin-top:4px">Cómo se obtuvo: ${esc(l.origen||'sin dato')}</div>`;
+  if(it.length){const tot=it.filter(x=>x.origen==='Estimación de escritorio').reduce((a,x)=>a+(x.kg||0),0),fechas=[...new Set(it.map(x=>x.fecha))].join(', ');
+    h+=`<div class="peq" style="margin-top:6px"><b>Lo que está cargado</b> (${it.length} renglones · cargado el ${esc(fechas)})${it[0].uso?'<br>'+esc(it[0].uso):''}</div><table class="det"><tr><th>Día</th><th>Objeto</th><th class="n">Cant.</th><th class="n">kg madera</th></tr>`+
+    it.map(x=>`<tr><td>${esc(x.fecha)}<div class="peq">${esc(x.origen)}</div></td><td>${esc(x.objeto)}${x.fuente?`<div class="peq">${esc(x.fuente)}</div>`:''}${x.quien?`<div class="peq">Relevó: ${esc(x.quien)}</div>`:''}${x.obs?`<div class="peq">${esc(x.obs)}</div>`:''}</td><td class="n">${fq(x.cant)}</td><td class="n">${fq(x.kg)}</td></tr>`).join('')+
+    (tot?`<tr><td colspan="3"><b>Total estimado</b>${l.m2?` ÷ ${fq(l.m2)} m²`:''}</td><td class="n"><b>${fq(Math.round(tot*100)/100)}</b></td></tr>`:'')+'</table>'}
+  else h+='<div class="peq" style="margin-top:6px">Todavía no hay nada cargado para este local: el valor sale de la tabla de referencia.</div>';
+  return h+'</div>';
+}
 function pintarLista(){
   $$('[data-pl]').forEach(b=>b.classList.toggle('on',b.dataset.pl===S.pl));$$('[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===S.f));
   const q=S.q.trim().toUpperCase();
@@ -222,7 +237,7 @@ function pintarLista(){
   const rel=base.filter(l=>l.relevar!=='No'),hechos=rel.filter(hecho).length;
   $('#resumen').textContent=`${S.pl==='PB'?'Planta baja':'Planta alta'}: ${hechos} de ${rel.length} locales a relevar ya tienen ficha.`;
   $('#lista').innerHTML=ls.length?ls.map(l=>{const h=hecho(l),t=l.relevar==='Modelo'?'<span class="tag t-mod">Modelo</span>':l.relevar.startsWith('Crítico')?'<span class="tag t-crit">Crítico</span>':'<span class="tag t-no">Otro local</span>';
-    return `<div class="loc" data-cod="${esc(l.cod)}" role="button" tabindex="0"><span class="cod">${esc(l.cod)}</span><div style="flex:1"><div>${esc(l.tipo)}</div><div class="peq">${esc(l.servicio)} · ${esc(l.sector)} · ${l.m2?String(l.m2).replace('.',','):'s/d'} m²</div></div>${h?`<span class="tag t-ok">✓ ${esc(h)}</span>`:t}</div>`}).join(''):(D.locales.length?'<p style="padding:12px">No hay locales con ese filtro.</p>':'<p style="padding:12px">Todavía no se cargaron los locales. Revisá la conexión (engranaje de arriba).</p>');
+    return `<div class="loc" data-cod="${esc(l.cod)}" role="button" tabindex="0"><span class="cod">${esc(l.cod)}</span><div style="flex:1"><div>${esc(l.nombre||l.tipo)}</div><div class="peq">${l.nombre?esc(l.tipo)+' · ':''}${esc(l.servicio)} · ${esc(l.sector)} · ${l.m2?String(l.m2).replace('.',','):'s/d'} m²</div></div>${h?`<span class="tag t-ok">✓ ${esc(h)}</span>`:t}${chipQ(l)}</div>`}).join(''):(D.locales.length?'<p style="padding:12px">No hay locales con ese filtro.</p>':'<p style="padding:12px">Todavía no se cargaron los locales. Revisá la conexión (engranaje de arriba).</p>');
 }
 $$('[data-pl]').forEach(b=>b.onclick=()=>{S.pl=b.dataset.pl;LS.set('pl',S.pl);pintarLista()});
 $$('[data-f]').forEach(b=>b.onclick=()=>{S.f=b.dataset.f;pintarLista()});
@@ -234,7 +249,7 @@ function abrirFicha(cod,nuevo){
   const l=nuevo||D.locales.find(x=>x.planta===S.pl&&x.cod===cod);if(!l)return;
   F={id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),planta:l.planta,cod:l.cod,tipo:l.tipo,nuevo:nuevo?{servicio:l.servicio,m2:l.m2}:null,coincide:'',sinAcceso:false,fotos:[],cant:{},otros:[],quien:LS.get('quien',[]),obs:''};
   $('#fTit').textContent=`${l.cod} · ${l.planta==='PB'?'Planta baja':'Planta alta'}`;
-  $('#fDatos').innerHTML=`${l.relevar!=='No'?` · <span class="tag ${l.relevar==='Modelo'?'t-mod':'t-crit'}">${esc(l.relevar==='Modelo'?'Local modelo':'Local crítico')}</span>`:''}<br>${esc(l.servicio)} · ${esc(l.sector)} · ${l.m2?String(l.m2).replace('.',','):'s/d'} m²${l.nombre||l.dwg?'<br>En el plano: '+esc(l.nombre||l.dwg):''}${D.hechos[l.planta+'|'+l.cod]?'<br><b>Este local ya tiene una ficha del '+esc(D.hechos[l.planta+'|'+l.cod])+'.</b> Si cargás otra, anotá en observaciones si la reemplaza.':''}`;
+  $('#fDatos').innerHTML=`${l.relevar!=='No'?` · <span class="tag ${l.relevar==='Modelo'?'t-mod':'t-crit'}">${esc(l.relevar==='Modelo'?'Local modelo':'Local crítico')}</span>`:''}<br>${esc(l.servicio)} · ${esc(l.sector)} · ${l.m2?String(l.m2).replace('.',','):'s/d'} m²${l.nombre||l.dwg?'<br>En el plano: '+esc(l.nombre||l.dwg):''}${D.hechos[l.planta+'|'+l.cod]?'<br><b>Este local ya tiene una ficha del '+esc(D.hechos[l.planta+'|'+l.cod])+'.</b> Si cargás otra, anotá en observaciones si la reemplaza.':''}${nuevo?'':detalleLocal(l)}`;
   {const tipos=[...new Set(D.locales.map(x=>x.tipo).concat(D.tiposExtra||[]))].filter(t=>t&&t!=='s/d').sort();$('#fTipo').innerHTML=(l.tipo==='s/d'?'<option value="s/d">Sin definir (s/d)</option>':'')+tipos.map(t=>`<option ${t===l.tipo?'selected':''}>${esc(t)}</option>`).join('')+'<option value="__otro">Otro tipo (escribirlo)…</option>';$('#fTipoOtro').classList.add('oculto');$('#fTipoOtro').value='';$('#fNom').value=l.nombre||l.dwg||''}
   $('#fObjs').innerHTML=objs().map((c,i)=>`<div class="obj"><div>${esc(c.objeto)}${c.como?`<div class="peq">${esc(c.como)}</div>`:''}</div><div class="cnt"><button data-m="${i}" aria-label="Uno menos">−</button><input data-c="${i}" inputmode="decimal" value="" placeholder="0" aria-label="Cantidad de ${esc(c.objeto)}"><button data-p="${i}" aria-label="Uno más">+</button></div></div>`).join('');
   $('#fOtros').innerHTML='';$('#fEq').innerHTML='';$('#rEq').innerHTML='';$('#bEq').value='';$('#fObs').value='';$('#fSin').checked=false;$('#fQuienOtro').value='';
