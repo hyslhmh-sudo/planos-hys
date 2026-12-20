@@ -375,7 +375,7 @@ function resumenSectores(locs) {
     const sinDato = s.m2 ? Math.round(100 * (s.m2 - s.m2c) / s.m2) : 0;
     if (sinDato > 0) partes.push('sin dato ' + sinDato + ' %');
     s.como = (partes.join(' · ') || 's/d') + ' (de la superficie)';
-    const corto = { 'Recorrida': 'recorrida', 'Estimación del local': 'estimación', 'Promedio del tipo': 'promedio del tipo', 'Valor del tipo de local': 'tipo de local', 'Tabla de referencia': 'tabla' };
+    const corto = { 'Recorrida': 'relevamiento', 'Estimación del local': 'estimación', 'Promedio del tipo': 'relevamiento (promedio del tipo)', 'Valor del tipo de local': 'tipo de local', 'Tabla de referencia': 'tabulado' };
     s.comoCorto = ORDEN_ORIGEN.filter(o => s.por[o]).map(o => corto[o] + ' ' + Math.round(100 * s.por[o] / (s.m2 || 1)) + ' %').concat(sinDato > 0 ? ['sin dato ' + sinDato + ' %'] : []).join(' · ') || 's/d';
     return s;
   });
@@ -526,7 +526,7 @@ function armarAnexo() {
   ].forEach(x => { const p = parr(x[0] + ': ' + x[1]); p.editAsText().setBold(0, x[0].length, true); });
 
   titulo('3. Carga de fuego', 1);
-  parr('La carga de fuego de cada sector es la cantidad de calor por unidad de superficie que produciría la combustión total de los materiales combustibles que contiene, expresada en kilogramos de madera equivalente: Qf = Σ (masa × poder calorífico) / (superficie × 4.400 kcal/kg). Los materiales de cada local se relevaron en el lugar o se estimaron con su mobiliario y equipamiento.');
+  parr('La carga de fuego de cada sector es la cantidad de calor por unidad de superficie que produciría la combustión total de los materiales combustibles que contiene, expresada en kilogramos de madera equivalente: Qf = Σ (masa × poder calorífico) / (superficie × 4.400 kcal/kg). Se aplicaron tres métodos: relevamiento en el lugar, estimación con el inventario de mobiliario del HMH (Benedetti) y valores tabulados por tipo de local (Rosato).');
 
   titulo('4. Tablas del Anexo VII', 1);
   parr('Tabla 2.1 · Riesgo según la actividad predominante', { neg: true, color: AZUL, after: 2, ls: 1.15, al: izq });
@@ -572,7 +572,7 @@ function armarAnexo() {
     titulo(nPlanta[pl], 2);
     delPl.forEach(s => {
       parr(nomSec(s.sector) + (desc[pl] && desc[pl][s.sector] ? ' · ' + desc[pl][s.sector] : ''), { neg: true, color: AZUL, before: 8, after: 2, ls: 1.15, al: izq });
-      parr('Superficie cubierta: ' + n2(s.m2) + ' m²', { tam: 9, after: 4, al: izq, ls: 1.15 });
+      parr('Superficie cubierta: ' + n2(s.m2) + ' m² · Métodos (% de la superficie): ' + s.comoCorto, { tam: 9, after: 4, al: izq, ls: 1.15 });
       const filas = materiales(s).map(m => [m.k, m.unidad === 'locales' ? m.cant + (m.cant === 1 ? ' local' : ' locales') : n0(m.cant), n0(m.kg * KCAL_MADERA), n2(m.kg)]);
       filas.push(['Total calorías', '', n0(s.kg * KCAL_MADERA), '']);
       filas.push(['Kilos de madera equivalente', '', '', n0(s.kg)]);
