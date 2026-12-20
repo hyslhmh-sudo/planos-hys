@@ -1732,6 +1732,7 @@ function refrescarListas(){
 }
 function deshacer(){
   const u=undo.pop();if(!u){aviso('No hay nada para deshacer.');return}
+  if(u.lote){u.lote.forEach(x=>{const ob=coleccion[x.col]();if(x.antes)ob[x.id]=x.antes;else delete ob[x.id];guardar(x.col,x.id)});ultimoAnotado='';$('#det').dataset.id='';pintar();panel();return}
   const obj=coleccion[u.col]();
   if(u.antes)obj[u.id]=u.antes;else delete obj[u.id];
   if(u.col==='planos'){armarPlanos();llenarPlanos()}
@@ -2483,9 +2484,29 @@ function centrarPts(c,M,e){const pts=c.pts||[];if(pts.length<2)return null;const
     out.push(v)}
   const sl=segs[segs.length-1];out.push(sh(sl,sl.b));
   const r=out.map(q=>[Math.round(q[0]),Math.round(q[1])]);return JSON.stringify(r)===JSON.stringify(pts)?null:r}
+function bandaEn(M,x,y,n,e,max){const lib=(X,Y)=>!M.m[Math.round(Y)*M.W+Math.round(X)];let best=null;
+  for(const sg of [1,-1]){let dlt=0;while(!lib(x+n[0]*dlt*sg,y+n[1]*dlt*sg)&&dlt<.4*e)dlt++;if(dlt>=.4*e)continue;const dd=dlt*sg,xx=x+n[0]*dd,yy=y+n[1]*dd,dl=rayoPared(M,xx,yy,n[0],n[1],max),dr=rayoPared(M,xx,yy,-n[0],-n[1],max);if(dl==null||dr==null)continue;const w=dl+dr;if(w<.6*e||w>6*e)continue;if(!best||dlt<best.dlt||(dlt===best.dlt&&w<best.w))best={w,dlt,lo:-dr+dd,hi:dl+dd};if(dlt===0)break}
+  return best}
 async function centrarRutas(cs){const p=P();if(!p)return 0;let M;try{M=await mapaParedes(p)}catch(e){aviso('No se pudo leer el plano para centrar las rutas.');return -1}
-  const e=+p.escala||40;let n=0;for(const c of cs){if(!c||esCons(c))continue;const r=centrarPts(c,M,e);if(r){anotar('circuitos',c.id,c);c.pts=r;c.mod=Date.now();guardar('circuitos',c.id);n++}}return n}
-const avisoCentro=n=>aviso(n<0?'':n?`${n} ruta${n>1?'s':''} centrada${n>1?'s':''} en el pasillo (las sucias, a 2/3 a la derecha). «Deshacer» las vuelve atrás.`:'No hubo nada para mover: las rutas ya estaban centradas o no se encontraron las paredes del pasillo.');
+  const e=+p.escala||40,max=Math.round(6*e),sg=[];cs=cs.filter(c=>c&&!esCons(c)&&(c.pts||[]).length>1);
+  cs.forEach(c=>{const su=esRes(c)||c.cond==='sucio';for(let i=1;i<c.pts.length;i++){const a=c.pts[i-1],b=c.pts[i],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);if(L<3)continue;
+    if(Math.abs(dy)<=Math.max(3,.08*L))sg.push({o:'h',c,i,su,v:(a[1]+b[1])/2,lo:Math.min(a[0],b[0]),hi:Math.max(a[0],b[0]),L,dir:Math.sign(dx)});else if(Math.abs(dx)<=Math.max(3,.08*L))sg.push({o:'v',c,i,su,v:(a[0]+b[0])/2,lo:Math.min(a[1],b[1]),hi:Math.max(a[1],b[1]),L,dir:Math.sign(dy)})}});
+  const tol=.8*e,par=sg.map((_,i)=>i),f=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x};
+  for(let i=0;i<sg.length;i++)for(let j=i+1;j<sg.length;j++){const A=sg[i],B=sg[j];if(A.o===B.o&&A.su===B.su&&Math.abs(A.v-B.v)<=tol&&Math.min(A.hi,B.hi)-Math.max(A.lo,B.lo)>-.3*e)par[f(i)]=f(j)}
+  const gr={};sg.forEach((s,i)=>(gr[f(i)]=gr[f(i)]||[]).push(s));const nuevos=new Map();
+  for(const g of Object.values(gr)){const Lt=g.reduce((t,s)=>t+s.L,0),v0=g.reduce((t,s)=>t+s.v*s.L,0)/Lt,o=g[0].o,n=o==='h'?[0,-1]:[-1,0];
+    const ivs=g.map(s=>[s.lo,s.hi]).sort((a,b)=>a[0]-b[0]),un=[];ivs.forEach(iv=>{const u=un[un.length-1];if(u&&iv[0]<=u[1])u[1]=Math.max(u[1],iv[1]);else un.push(iv.slice())});
+    const os=[];for(const [lo,hi] of un){const len=hi-lo;if(len<.8*e)continue;const k=Math.min(120,Math.max(4,Math.round(len/(.2*e)))),pad=Math.min(.6*e,len*.2);for(let j=0;j<=k;j++){const t=lo+pad+(len-2*pad)*j/k,x=o==='h'?t:v0,y=o==='h'?v0:t;const b=bandaEn(M,x,y,n,e,max);if(b)os.push([b.lo,b.hi])}}
+    if(os.length<3)continue;const q=(v,fr)=>{v=v.slice().sort((x,y)=>x-y);return v[Math.min(v.length-1,Math.floor(v.length*fr))]};let lo=q(os.map(x=>x[0]),.9),hi=q(os.map(x=>x[1]),.1);
+    if(hi-lo<.5*e){const md=os.map(x=>(x[0]+x[1])/2).sort((x,y)=>x-y);const m=md[Math.floor(md.length/2)],w=q(os.map(x=>x[1]-x[0]),.5);lo=m-w/2;hi=m+w/2}
+    // posición sobre la normal n (n apunta a -y en horizontales y a -x en verticales)
+    let pos=(lo+hi)/2;if(g[0].su){const dw=g.reduce((t,s)=>t+s.dir*s.L,0)||1;/* derecha del sentido: h hacia +x => +y (pos negativa sobre n); v hacia +y => -x (pos positiva sobre n) */const der=o==='h'?(dw>0?-1:1):(dw>0?1:-1);pos+=der*(hi-lo)/6}
+    if(Math.abs(pos)>2*e)continue;const val=Math.round(v0+(o==='h'?-pos:-pos));const kk=o==='h'?1:0;
+    for(const s of g){if(!nuevos.has(s.c.id))nuevos.set(s.c.id,s.c.pts.map(q=>q.slice()));const p2=nuevos.get(s.c.id);p2[s.i-1][kk]=val;p2[s.i][kk]=val}}
+  const lote=[];let n=0;for(const [id,p2] of nuevos){const c=S.circ[id];if(JSON.stringify(c.pts)!==JSON.stringify(p2)){lote.push({col:'circuitos',id,antes:JSON.parse(JSON.stringify(c))});c.pts=p2;c.mod=Date.now();guardar('circuitos',id);n++}}
+  if(lote.length){undo.push({lote});if(undo.length>80)undo.shift()}
+  return n}
+const avisoCentro=n=>aviso(n<0?'':n?`${n} ruta${n>1?'s':''} centrada${n>1?'s':''} en el pasillo (las sucias, a 2/3 a la derecha). «Deshacer» (una vez) las vuelve atrás.`:'No hubo nada para mover: las rutas ya estaban centradas o no se encontraron las paredes del pasillo.');
 function alinearRutas(){const pl=P();if(!pl)return 0;const cs=circsPlano().filter(c=>!esCons(c)&&(c.pts||[]).length>1);const tol=Math.max(12,pl.escala?.6*pl.escala:0);const sg=[];
   cs.forEach(c=>{for(let i=1;i<c.pts.length;i++){const a=c.pts[i-1],b=c.pts[i],dx=Math.abs(b[0]-a[0]),dy=Math.abs(b[1]-a[1]),L=Math.hypot(dx,dy);if(L<3)continue;
     if(dy<=Math.max(3,.08*L))sg.push({o:'h',c,i,v:(a[1]+b[1])/2,lo:Math.min(a[0],b[0]),hi:Math.max(a[0],b[0]),L});else if(dx<=Math.max(3,.08*L))sg.push({o:'v',c,i,v:(a[0]+b[0])/2,lo:Math.min(a[1],b[1]),hi:Math.max(a[1],b[1]),L})}});
