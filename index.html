@@ -2164,10 +2164,11 @@ const MM=3.78;
 function cargarImg(src){return new Promise((ok,mal)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=mal;i.src=src})}
 let croqCache=null;
 $('#dlgCroquis').addEventListener('input',()=>{croqCache=null});$('#dlgCroquis').addEventListener('change',()=>{croqCache=null});
+const titQ=(nom,p)=>{const nz=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim(),est=(p.est||'').split('·').pop().trim(),pl=(p.planta||'').trim();return nom+(est&&!nz(nom).includes(nz(est))?' · '+est:'')+(pl&&!nz(nom).includes(nz(pl))?' · '+pl:'')};
 function prepCroquis(){
   const p=P();if(!p)return false;
   const k=C();
-  $('#qTitulo').value=(k?k.nombre:'Croquis de circuitos')+' · '+p.est.split('·').pop().trim()+' · '+p.planta;
+  $('#qTitulo').value=titQ(k?k.nombre:'Croquis de circuitos',p);
   const oz=$('#qEncuadre').querySelector('option[value=zona]');if(k&&k.zona&&!oz)$('#qEncuadre').insertAdjacentHTML('afterbegin','<option value="zona">Zona del servicio (del archivo)</option>');if(!(k&&k.zona)&&oz)oz.remove();
   const cs=circsPlano().filter(c=>!esCons(c));
   $('#qCircs').innerHTML=cs.length?cs.map(c=>`<label><input type="checkbox" value="${esc(c.id)}" ${c.visible!==false?'checked':''}><svg class="sw" viewBox="0 0 30 12"><path d="M1 6H29" stroke="${esc(c.color)}" stroke-width="4" stroke-dasharray="${c.cond==='sucio'?'7 4':c.cond==='neutro'?'2 4':'none'}"/></svg>${esc(c.nombre)}</label>`).join(''):'<span class="nota">Sin circuitos: el croquis sale solo con el plano y los puntos.</span>';
@@ -2200,8 +2201,8 @@ function ponerQue(){const p=P(),k=C(),q=$('#qQue').value,lugar=p.est.split('·')
   if(q.startsWith('aqui:')){const mq=S.marc[q.slice(5)];$('#qTitulo').value='Plano de evacuación · '+(mq?codCartel(mq)+' · ':'')+(mq&&secDeM(mq)?secDeM(mq).nombre+' · ':'')+(mq&&mq.nombre?mq.nombre+' · ':'')+lugar;$('#qRot').value='nom';$('#qRef2').checked=false;$('#qTelSi').checked=true;$('#qTelBox').hidden=false;$('#qQueNota').textContent=mq&&mq.mira!=null?'El plano sale girado según quien mira el cartel: lo que tiene al frente queda arriba. '+((salidaAqui(mq)||{}).txt||'Sin ruta de evacuación cerca del punto.'):'Falta marcar la pared donde se cuelga el cartel: tocá el punto y «Tocar la pared».';{const oz=$('#qEncuadre').querySelector('option[value=zona]');const hz=!!zonaAq(mq);if(hz&&!oz)$('#qEncuadre').insertAdjacentHTML('afterbegin','<option value="zona">Zona del sector (del cartel)</option>');$('#qEncuadre').value=hz?'zona':(p.recorte||[]).length?'edif':'todo'}croqCache=null;return}
   if(q==='base-serv'){$('#qTitulo').value='Plano base · servicios · '+lugar;$('#qRot').value='nada';$('#qRef2').checked=false;$('#qTelSi').checked=false}
   else if(q==='base-loc'){$('#qTitulo').value='Plano base · locales · '+lugar;$('#qRot').value='todos';$('#qRC').checked=true;$('#qRN').checked=true;$('#qRef2').checked=true;$('#qTelSi').checked=false}
-  else if(q==='zonas'){$('#qTitulo').value=(k?k.nombre:'Zonas de circulación')+' · '+lugar;$('#qRot').value='todos';$('#qRC').checked=true;$('#qRN').checked=true;$('#qRef2').checked=false;$('#qTelSi').checked=telPorTema(k)}
-  else{$('#qTitulo').value=(k?k.nombre:'Croquis de circuitos')+' · '+lugar;$('#qRef2').checked=false;$('#qTelSi').checked=k?telPorTema(k):true;try{const r=JSON.parse(localStorage.getItem('circuitos-hys-rot')||'null');if(r){$('#qRot').value=r.modoR;$('#qRC').checked=r.oR.c;$('#qRN').checked=r.oR.n;$('#qRM').checked=r.oR.m}}catch(e){}}
+  else if(q==='zonas'){$('#qTitulo').value=titQ(k?k.nombre:'Zonas de circulación',p);$('#qRot').value='todos';$('#qRC').checked=true;$('#qRN').checked=true;$('#qRef2').checked=false;$('#qTelSi').checked=telPorTema(k)}
+  else{$('#qTitulo').value=titQ(k?k.nombre:'Croquis de circuitos',p);$('#qRef2').checked=false;$('#qTelSi').checked=k?telPorTema(k):true;try{const r=JSON.parse(localStorage.getItem('circuitos-hys-rot')||'null');if(r){$('#qRot').value=r.modoR;$('#qRC').checked=r.oR.c;$('#qRN').checked=r.oR.n;$('#qRM').checked=r.oR.m}}catch(e){}}
   $('#qTelBox').hidden=!$('#qTelSi').checked;
   $('#qQueNota').textContent=q==='base-serv'?'Solo el edificio con los nombres de servicio o sector. Se ponen con «Editar plano base» › «Nombre de servicio o sector».':q==='base-loc'?'El edificio con el rótulo de cada local; en la hoja 2 va la lista de locales con sus m² y las referencias.':q==='zonas'?'Cada local y área con el color de su zona, y la leyenda con las cuatro zonas.':'Los circuitos y puntos del archivo abierto.';croqCache=null}
 $('#qQue').onchange=ponerQue;
