@@ -282,7 +282,7 @@ function verLocal(cod){const l=D.locales.find(x=>x.planta===S.pl&&x.cod===cod);i
   $('#vDet').innerHTML=`<b>${esc(l.nombre||l.tipo)}</b><br>${esc(l.tipo)} · ${esc(l.servicio)} · ${esc(l.sector)} · ${l.m2?String(l.m2).replace('.',','):'s/d'} m²${D.hechos[l.planta+'|'+l.cod]?'<br>Ficha de recorrida del '+esc(D.hechos[l.planta+'|'+l.cod]):''}${detalleLocal(l)}`;mostrar('vVer')}
 $('#vMod').onclick=()=>{const cod=$('#vTit').dataset.cod;const l=D.locales.find(x=>x.planta===S.pl&&x.cod===cod);if(!l)return;
   const it=(D.detalle||{})[l.planta+'|'+l.cod]||[];const rec=it.filter(x=>x.origen==='Recorrida'),base=rec.length?rec:it.filter(x=>x.origen==='Estimación');
-  S.modo='cargar';abrirFicha(cod);
+  S.modo='cargar';abrirFicha(cod);F.modif=true;$('#fObs').value='Modificación de lo cargado';
   const cat={};D.catalogo.forEach(c=>cat[c.objeto]=c);
   base.forEach(x=>{if(!(x.cant>0))return;const n=String(x.objeto).split(' · ')[0];
     if(cat[n])sumarObj(n,x.cant);else{const u=x.unidad!=null?x.unidad:(x.kg!=null&&x.cant?x.kg/x.cant:null);sumarObj(n,x.cant,{kg:u,pci:4400,nota:(u!=null?String(Math.round(u*100)/100).replace('.',',')+' kg de madera por unidad':'')+(x.fuente?' · '+x.fuente:'')})}});
@@ -360,9 +360,9 @@ function armarFicha(){
 $('#bGuardar').onclick=async()=>{
   const fi=armarFicha();
   if(!fi.relevaron){aviso('Tildá quiénes relevaron.');return}
-  if(!fi.sinAcceso&&!fi.fotosData.length){aviso('Falta al menos una foto (o tildá «Sin acceso»).');return}
+  if(!F.modif&&!fi.sinAcceso&&!fi.fotosData.length){aviso('Falta al menos una foto (o tildá «Sin acceso»).');return}
   if(!fi.sinAcceso&&!fi.items.length&&!confirm('No cargaste ningún objeto. ¿El local está vacío?'))return;
-  if(!fi.coincide||fi.coincide==='s/d'){if(!confirm('No marcaste si el local coincide con el plano. ¿Guardar igual?'))return}
+  if(!F.modif&&(!fi.coincide||fi.coincide==='s/d')){if(!confirm('No marcaste si el local coincide con el plano. ¿Guardar igual?'))return}
   PEND.push(fi);await guardarPend();pintarPend();cerrarFicha();aviso('Ficha guardada en el celular. Enviando…');enviarPendientes();
 };
 let enviando=false;
