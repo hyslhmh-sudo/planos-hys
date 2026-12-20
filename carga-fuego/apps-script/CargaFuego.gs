@@ -567,15 +567,26 @@ function armarAnexo() {
   parr('Para que cada bloque funcione como sector de incendio, sus muros, puertas y cierres deben alcanzar la resistencia al fuego indicada para ese sector en este estudio, con puertas de cierre automático y juntas y pasos de instalaciones sellados.');
 
   // materiales de cada sector, agrupados por objeto o material
+  // materiales de cada sector, agrupados por tipo de material (como en el estudio modelo)
+  const CLASES = [
+    ['Líquidos combustibles (gasoil, aceite, alcohol)', 10000, /gasoil|aceite|alcohol|combustible|solvente/i],
+    ['Plásticos, equipos y artefactos', 10000, /pl[aá]stic|bomba|monitor|respirador|computad|impresora|equipo|televisor|\btv\b|contenedor|cesto|bolsa|envase|bid[oó]n|carro|incubadora|heladera|microondas|electr|teclado|cuna|balde|ecógrafo|tomógrafo|cable/i],
+    ['Espumas y tapizados (colchones, sillones)', 6000, /colch|sill[oó]n|asiento|tapiz|almohad|tándem|t[aá]ndem/i],
+    ['Papel y cartón', 4000, /papel|resma|cart[oó]n|archiv|carpeta|caja|libro|bibliorato/i],
+    ['Textiles (ropa de cama, cortinas, trapos)', 4000, /ropa|s[aá]bana|toalla|frazada|cortina|trapo|mopa|textil|cubrecama|pañal|gasa|uniforme/i],
+    ['Alimentos secos', 4000, /alimento|harina|az[uú]car|lata|paquete|fideo|arroz|yerba/i],
+    ['Madera y aglomerados (muebles de MDF y melamina)', 4400, /./]
+  ];
+  const claseDe = n => CLASES.find(c => c[2].test(n));
   const materiales = s => {
     const g = {};
-    const sumar = (k, cant, kg, unidad) => { const o = g[k] || (g[k] = { k, cant: 0, kg: 0, unidad: unidad || '' }); o.cant += cant || 0; o.kg += kg || 0; };
+    const sumar = (k, pci, kgMadera) => { const o = g[k] || (g[k] = { k, pci, kg: 0 }); o.kg += kgMadera || 0; };
     s.locales.forEach(l => {
       if (!l.m2 || l.carga == null) return;
       const oc = origenCorto(l.origen), det = d.detalle[l.planta + '|' + l.cod] || [];
       const usar = oc === 'Recorrida' ? det.filter(x => x.origen === 'Recorrida') : oc === 'Estimación del local' ? det.filter(x => x.origen === 'Estimación') : [];
-      if (usar.length) usar.forEach(x => sumar(String(x.objeto).replace(/^Otro \(describir y estimar kg\) · /, ''), x.cant, x.kg));
-      else sumar(l.tipo && l.tipo !== 's/d' ? 'Contenido tipo de «' + l.tipo + '»' : 'Locales sin tipo asignado (valor de referencia)', 1, l.carga * l.m2, 'locales');
+      if (usar.length) usar.forEach(x => { const c = claseDe(String(x.objeto)); sumar(c[0], c[1], x.kg); });
+      else sumar('Contenido habitual según tipo de local (mixto, valores tabulados)', null, l.carga * l.m2);
     });
     return Object.keys(g).map(k => g[k]).sort((a, b) => b.kg - a.kg);
   };
@@ -588,12 +599,12 @@ function armarAnexo() {
     delPl.forEach(s => {
       parr(nomSec(s.sector) + (desc[pl] && desc[pl][s.sector] ? ' · ' + desc[pl][s.sector] : ''), { neg: true, color: AZUL, before: 8, after: 2, ls: 1.15, al: izq });
       parr('Superficie del sector (suma de locales): ' + n2(s.m2) + ' m² · Métodos (% de la superficie): ' + s.comoCorto, { tam: 9, after: 4, al: izq, ls: 1.15 });
-      const filas = materiales(s).map(m => [m.k, m.unidad === 'locales' ? m.cant + (m.cant === 1 ? ' local' : ' locales') : n0(m.cant), n0(m.kg * KCAL_MADERA), n2(m.kg)]);
-      filas.push(['Total calorías', '', n0(s.kg * KCAL_MADERA), '']);
-      filas.push(['Kilos de madera equivalente', '', '', n0(s.kg)]);
-      filas.push(['Carga de fuego (kg madera/m²)', '', '', n2(s.q)]);
-      filas.push(['Riesgo del sector', '', '', s.riesgoTxt]);
-      const t = tabla(['Material u objeto', 'Cantidad', 'Calorías (kcal)', 'Madera eq. (kg)'], filas, [250, 56, 86, 80], false);
+      const filas = materiales(s).map(m => [m.k, m.pci ? n0(m.pci) : '—', m.pci ? n0(m.kg * KCAL_MADERA / m.pci) : '—', n0(m.kg * KCAL_MADERA), n0(m.kg)]);
+      filas.push(['Total calorías', '', '', n0(s.kg * KCAL_MADERA), '']);
+      filas.push(['Kilos de madera equivalente', '', '', '', n0(s.kg)]);
+      filas.push(['Carga de fuego (kg madera/m²)', '', '', '', n2(s.q)]);
+      filas.push(['Riesgo del sector', '', '', '', s.riesgoTxt]);
+      const t = tabla(['Material', 'Poder calorífico (kcal/kg)', 'Masa (kg)', 'Calorías (kcal)', 'Madera eq. (kg)'], filas, [196, 66, 60, 80, 70], false);
       for (let i = t.getNumRows() - 4; i < t.getNumRows(); i++) { const row = t.getRow(i); for (let c = 0; c < row.getNumCells(); c++) { row.getCell(c).setBackgroundColor(FONDO); row.getCell(c).editAsText().setBold(true).setForegroundColor(AZUL); } }
       tabla(['Sector de incendio', 'Carga de fuego (kg/m²)', 'Riesgo', 'Resistencia al fuego', 'Potencial extintor'], [[nomSec(s.sector), n2(s.q), s.riesgoTxt, s.F + (s.vent === 'Mecánica' ? ' (ventilación mecánica)' : ' (ventilación natural)'), s.potA + ' · ' + s.potB]], [110, 70, 96, 110, 86], false);
     });
