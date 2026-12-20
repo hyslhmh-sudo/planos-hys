@@ -238,25 +238,34 @@ function recalcular() {
     T.h.getRange(2, cMe + 1, tv.length, 1).setValues(tv.map(x => [x[1]]));
     T.h.getRange(2, cUs + 1, tv.length, 1).setValues(tv.map(x => [x[1]]));
   }
-  // SECTORES: Σ(carga × m²) / Σ m², con la carga medida del local o, si no se relevó, la de su tipo
+  // referencia bibliográfica (tabla de Rosato): por tipo (hoja TIPOS) y por local (columna de LOCALES)
+  const cRefT = T.col('REFERENCIA (KG'), refTipo = {};
+  if (cRefT >= 0) T.filas.forEach(r => { const v = num(r[cRefT]); if (v != null) refTipo[r[0]] = v; });
+  const cRefL = L.col('CARGA DE REFERENCIA'), refLoc = {};
+  if (cRefL >= 0) L.filas.forEach(r => { const v = num(r[cRefL]); if (v != null) refLoc[r[0] + '|' + r[L.col('CODIGO')]] = v; });
+  // SECTORES: Σ(carga × m²) / Σ m². Orden: carga medida del local › promedio medido de su tipo › referencia de la tabla
   const sec = {};
   locs.forEach(l => {
-    const k = l.planta + '|' + l.sector;
-    const s = sec[k] || (sec[k] = { planta: l.planta, sector: l.sector, m2: 0, m2c: 0, carga: 0, n: 0, sd: 0 });
+    const k = l.planta + '|' + l.sector, kl = l.planta + '|' + l.cod;
+    const s = sec[k] || (sec[k] = { planta: l.planta, sector: l.sector, m2: 0, m2c: 0, m2e: 0, carga: 0, n: 0, sd: 0 });
     s.n++; if (l.tipo === 's/d') s.sd++;
     if (!l.m2) return;
     s.m2 += l.m2;
-    const v = q[l.planta + '|' + l.cod] != null ? q[l.planta + '|' + l.cod] : usar[l.tipo];
-    if (v != null) { s.carga += v * l.m2; s.m2c += l.m2; }
+    let v = q[kl] != null ? q[kl] : usar[l.tipo];
+    if (v != null) { s.carga += v * l.m2; s.m2c += l.m2; return; }
+    v = refTipo[l.tipo] != null ? refTipo[l.tipo] : refLoc[kl];
+    if (v != null) { s.carga += v * l.m2; s.m2e += l.m2; }
   });
   const S = hoja('SECTORES');
   const filas = Object.keys(sec).sort().map(k => {
     const s = sec[k];
-    const qs = s.m2c ? s.carga / s.m2 : null;
-    const cob = s.m2 ? Math.round(100 * s.m2c / s.m2) : 0;
+    const con = s.m2c + s.m2e;
+    const qs = con ? s.carga / con : null;
+    const med = s.m2 ? Math.round(100 * s.m2c / s.m2) : 0, est = s.m2 ? Math.round(100 * s.m2e / s.m2) : 0;
     const riesgo = qs == null ? 's/d' : qs <= 15 ? 'Bajo' : qs <= 60 ? 'Medio' : 'Alto';
-    return [s.planta, s.sector, Math.round(s.m2 * 100) / 100, s.n, s.sd, qs == null ? 's/d' : Math.round(qs * 100) / 100, riesgo,
-      cob < 100 ? 'Parcial: hay datos para el ' + cob + ' % de la superficie' : 'Completo'];
+    const txt = med >= 100 ? 'Completo, todo medido'
+      : 'Medido ' + med + ' % de la superficie · estimado con la tabla ' + est + ' %' + (med + est < 100 ? ' · sin dato ' + (100 - med - est) + ' %' : '');
+    return [s.planta, s.sector, Math.round(s.m2 * 100) / 100, s.n, s.sd, qs == null ? 's/d' : Math.round(qs * 100) / 100, riesgo, txt];
   });
   if (S.getLastRow() > 1) S.getRange(2, 1, S.getLastRow() - 1, 8).clearContent();
   if (filas.length) S.getRange(2, 1, filas.length, 8).setValues(filas);
