@@ -243,7 +243,10 @@ function recalcular() {
   if (cRefT >= 0) T.filas.forEach(r => { const v = num(r[cRefT]); if (v != null) refTipo[r[0]] = v; });
   const cRefL = L.col('CARGA DE REFERENCIA'), refLoc = {};
   if (cRefL >= 0) L.filas.forEach(r => { const v = num(r[cRefL]); if (v != null) refLoc[r[0] + '|' + r[L.col('CODIGO')]] = v; });
-  // SECTORES: Σ(carga × m²) / Σ m². Orden: carga medida del local › promedio medido de su tipo › referencia de la tabla
+  // estimación con el mobiliario de ese local (hoja MOBILIARIO POR LOCAL)
+  const cEst = L.col('CARGA ESTIMADA CON EL MOBILIARIO'), estLoc = {};
+  if (cEst >= 0) L.filas.forEach(r => { const v = num(r[cEst]); if (v != null) estLoc[r[0] + '|' + r[L.col('CODIGO')]] = v; });
+  // SECTORES: Σ(carga × m²) / Σ m². Orden: carga medida del local › estimación con el mobiliario del local › promedio medido de su tipo › referencia del tipo › referencia de la tabla
   const sec = {};
   locs.forEach(l => {
     const k = l.planta + '|' + l.sector, kl = l.planta + '|' + l.cod;
@@ -251,9 +254,10 @@ function recalcular() {
     s.n++; if (l.tipo === 's/d') s.sd++;
     if (!l.m2) return;
     s.m2 += l.m2;
-    let v = q[kl] != null ? q[kl] : usar[l.tipo];
+    let v = q[kl];
+    if (v == null && estLoc[kl] == null) v = usar[l.tipo];
     if (v != null) { s.carga += v * l.m2; s.m2c += l.m2; return; }
-    v = refTipo[l.tipo] != null ? refTipo[l.tipo] : refLoc[kl];
+    v = estLoc[kl] != null ? estLoc[kl] : refTipo[l.tipo] != null ? refTipo[l.tipo] : refLoc[kl];
     if (v != null) { s.carga += v * l.m2; s.m2e += l.m2; }
   });
   const S = hoja('SECTORES');
