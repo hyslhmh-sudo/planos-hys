@@ -261,7 +261,10 @@ function recalcular() {
     let kg = num(r[6]); if (kg == null && c.kg != null) kg = cant * c.kg;
     const pci = c.pci;
     const o = porLocal[k] || (porLocal[k] = { kcal: 0, completo: true });
-    if (kg != null && pci != null) o.kcal += kg * pci; else if (!(c.kg === 0)) o.completo = false;
+    const kcGuardado = num(r[7]); // lo calculado al guardar la ficha (objetos fuera del catálogo o pasados de la estimación)
+    if (kg != null && pci != null) o.kcal += kg * pci;
+    else if (kcGuardado != null) o.kcal += kcGuardado;
+    else if (!(c.kg === 0)) o.completo = false;
   });
   const locs = d.locales;
   const q = {};
