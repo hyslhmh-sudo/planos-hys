@@ -105,7 +105,8 @@ function cargar() {
   }));
   const K = tabla('CATALOGO');
   const catalogo = K.filas.filter(r => r[0]).map(r => ({
-    objeto: String(r[0]), material: String(r[1] || ''), kg: num(r[2]), pci: num(r[3]), como: String(r[4] || '')
+    objeto: String(r[0]), material: String(r[1] || ''), kg: num(r[2]), pci: num(r[3]), como: String(r[4] || ''),
+    grupo: String(r[5] || ''), ficha: !r[6] || norm(r[6]) === 'SI'
   }));
   const F = SpreadsheetApp.getActive().getSheetByName('FICHAS');
   const hechos = {};

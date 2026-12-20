@@ -106,6 +106,11 @@ footer img{width:260px;max-width:80%;display:block;margin:8px auto}
       <h3>Qué hay en el local</h3>
       <p class="peq" style="margin-top:0">Contar, no pesar. Papel, cartón y biblioratos en <b>resmas A4 equivalentes</b>; plásticos en hojas en <b>resmas de láminas plásticas</b>. Los muebles de chapa no arden: se cuenta lo que tienen adentro.</p>
       <div id="fObjs"></div>
+      <h3>Equipamiento del HMH</h3>
+      <p class="peq" style="margin-top:0">Si hay algo del equipamiento o mobiliario del HMH que no está arriba, buscalo y sumalo (por ejemplo: cortina, heladera, colchón, carro).</p>
+      <input id="bEq" type="search" placeholder="Buscar en el equipamiento del HMH" autocomplete="off">
+      <div id="rEq"></div>
+      <div id="fEq"></div>
       <h3>Otros objetos</h3>
       <div id="fOtros"></div>
       <button class="btn" id="bOtro" style="margin-top:8px"><span class="ms">add</span>Agregar otro objeto</button>
@@ -225,15 +230,15 @@ function abrirFicha(cod,nuevo){
   F={id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),planta:l.planta,cod:l.cod,tipo:l.tipo,nuevo:nuevo?{servicio:l.servicio,m2:l.m2}:null,coincide:'',sinAcceso:false,fotos:[],cant:{},otros:[],quien:LS.get('quien',[]),obs:''};
   $('#fTit').textContent=`${l.cod} · ${l.planta==='PB'?'Planta baja':'Planta alta'}`;
   $('#fDatos').innerHTML=`<b>${esc(l.tipo)}</b>${l.relevar!=='No'?` · <span class="tag ${l.relevar==='Modelo'?'t-mod':'t-crit'}">${esc(l.relevar==='Modelo'?'Local modelo':'Local crítico')}</span>`:''}<br>${esc(l.servicio)} · ${esc(l.sector)} · ${l.m2?String(l.m2).replace('.',','):'s/d'} m²${l.nombre||l.dwg?'<br>En el plano: '+esc(l.nombre||l.dwg):''}${D.hechos[l.planta+'|'+l.cod]?'<br><b>Este local ya tiene una ficha del '+esc(D.hechos[l.planta+'|'+l.cod])+'.</b> Si cargás otra, anotá en observaciones si la reemplaza.':''}`;
-  $('#fObjs').innerHTML=D.catalogo.filter(c=>!/^Otro/i.test(c.objeto)).map((c,i)=>`<div class="obj"><div>${esc(c.objeto)}${c.como?`<div class="peq">${esc(c.como)}</div>`:''}</div><div class="cnt"><button data-m="${i}" aria-label="Uno menos">−</button><input data-c="${i}" inputmode="decimal" value="" placeholder="0" aria-label="Cantidad de ${esc(c.objeto)}"><button data-p="${i}" aria-label="Uno más">+</button></div></div>`).join('');
-  $('#fOtros').innerHTML='';$('#fObs').value='';$('#fSin').checked=false;$('#fQuienOtro').value='';
+  $('#fObjs').innerHTML=objs().map((c,i)=>`<div class="obj"><div>${esc(c.objeto)}${c.como?`<div class="peq">${esc(c.como)}</div>`:''}</div><div class="cnt"><button data-m="${i}" aria-label="Uno menos">−</button><input data-c="${i}" inputmode="decimal" value="" placeholder="0" aria-label="Cantidad de ${esc(c.objeto)}"><button data-p="${i}" aria-label="Uno más">+</button></div></div>`).join('');
+  $('#fOtros').innerHTML='';$('#fEq').innerHTML='';$('#rEq').innerHTML='';$('#bEq').value='';$('#fObs').value='';$('#fSin').checked=false;$('#fQuienOtro').value='';
   $('#fQuien').innerHTML=PERSONAS.map(p=>`<label class="chip ${F.quien.includes(p)?'on':''}"><input type="checkbox" value="${esc(p)}" ${F.quien.includes(p)?'checked':''} style="display:none">${esc(p)}</label>`).join('');
   $$('[data-co]').forEach(b=>b.classList.remove('on'));pintarFotos();
   $('#vLista').classList.add('oculto');$('#vFicha').classList.remove('oculto');$('#barraFicha').classList.remove('oculto');$('#bVolver').classList.remove('oculto');window.scrollTo(0,0);
 }
 function cerrarFicha(){F=null;$('#vFicha').classList.add('oculto');$('#vLista').classList.remove('oculto');$('#barraFicha').classList.add('oculto');$('#bVolver').classList.add('oculto');pintarLista()}
 $('#bVolver').onclick=$('#bCancelar').onclick=()=>{if(F&&(F.fotos.length||Object.values(F.cant).some(v=>+v))&&!confirm('¿Salir sin guardar esta ficha?'))return;cerrarFicha()};
-const objs=()=>D.catalogo.filter(c=>!/^Otro/i.test(c.objeto));
+const objs=()=>D.catalogo.filter(c=>!/^Otro/i.test(c.objeto)&&c.ficha!==false);
 $('#fObjs').onclick=e=>{const m=e.target.dataset.m,p=e.target.dataset.p;const i=m??p;if(i==null)return;const inp=$(`[data-c="${i}"]`);let v=parseFloat(String(inp.value).replace(',','.'))||0;v=Math.max(0,v+(p!=null?1:-1));inp.value=v||'';F.cant[objs()[i].objeto]=v};
 $('#fObjs').oninput=e=>{const i=e.target.dataset.c;if(i==null)return;F.cant[objs()[i].objeto]=parseFloat(String(e.target.value).replace(',','.'))||0};
 $$('[data-co]').forEach(b=>b.onclick=()=>{F.coincide=b.dataset.co;$$('[data-co]').forEach(x=>x.classList.toggle('on',x===b))});
@@ -242,6 +247,14 @@ $('#bOtro').onclick=()=>{const d=document.createElement('div');d.className='obj'
 
 $('#bNuevo').onclick=()=>{const tipos=[...new Set(D.locales.map(l=>l.tipo))].filter(t=>t&&t!=='s/d').sort();$('#nTipo').innerHTML='<option value="s/d">No sé (lo define HyS)</option>'+tipos.map(t=>`<option>${esc(t)}</option>`).join('');$('#nCod').value='';$('#nServ').value='';$('#nM2').value='';$('#dNuevo').showModal()};
 $('#nAbrir').onclick=()=>{const cod=$('#nCod').value.trim();if(!cod){aviso('Escribí el número o nombre del local.');return}const m2=parseFloat($('#nM2').value.replace(',','.'))||null;$('#dNuevo').close();abrirFicha(cod,{planta:S.pl,cod,tipo:$('#nTipo').value,servicio:$('#nServ').value.trim()||'s/d',sector:'s/d',m2,relevar:'No',nombre:'',dwg:''})};
+const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+$('#bEq').oninput=e=>{const q=norm(e.target.value).trim();if(q.length<3){$('#rEq').innerHTML='';return}
+  const r=D.catalogo.filter(c=>c.ficha===false&&q.split(/\s+/).every(w=>norm(c.objeto).includes(w))).slice(0,12);
+  $('#rEq').innerHTML=r.length?r.map(c=>`<button class="btn" style="width:100%;justify-content:flex-start;margin-top:6px;text-align:left" data-eq="${esc(c.objeto)}"><span class="ms">add</span>${esc(c.objeto)}<span class="peq" style="margin-left:auto">${esc(c.grupo)}</span></button>`).join(''):'<p class="peq">Nada con esas palabras. Usá «Agregar otro objeto».</p>'};
+$('#rEq').onclick=e=>{const b=e.target.closest('[data-eq]');if(!b)return;const n=b.dataset.eq;if($(`#fEq [data-eqn="${CSS.escape(n)}"]`)){aviso('Ya está en la lista.');return}
+  const d=document.createElement('div');d.className='obj';d.dataset.eqn=n;d.innerHTML=`<div>${esc(n)}</div><div class="cnt"><button data-em aria-label="Uno menos">−</button><input data-ec inputmode="decimal" value="1" aria-label="Cantidad de ${esc(n)}"><button data-ep aria-label="Uno más">+</button></div>`;$('#fEq').appendChild(d);F.cant[n]=1;$('#rEq').innerHTML='';$('#bEq').value=''};
+$('#fEq').onclick=e=>{const d=e.target.closest('[data-eqn]');if(!d)return;const inp=d.querySelector('[data-ec]');let v=parseFloat(String(inp.value).replace(',','.'))||0;if(e.target.dataset.ep!=null)v++;else if(e.target.dataset.em!=null)v=Math.max(0,v-1);else return;inp.value=v||'';F.cant[d.dataset.eqn]=v};
+$('#fEq').oninput=e=>{const d=e.target.closest('[data-eqn]');if(d)F.cant[d.dataset.eqn]=parseFloat(String(e.target.value).replace(',','.'))||0};
 /* ---------- fotos ---------- */
 function pintarFotos(){$('#fFotos').innerHTML=F.fotos.map((f,i)=>`<div class="f"><img src="${f.prev}" alt="Foto ${i+1}"><button class="x" data-x="${i}" aria-label="Quitar foto ${i+1}">×</button></div>`).join('')||'<span class="peq">Sin fotos todavía.</span>'}
 $('#fFotos').onclick=e=>{const i=e.target.dataset.x;if(i!=null){F.fotos.splice(+i,1);pintarFotos()}};
