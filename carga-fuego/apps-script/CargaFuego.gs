@@ -305,7 +305,8 @@ function recalcular() {
   // SECTORES: Σ(carga × m²) / Σ m², con la carga de cada local en el mismo orden que la herramienta
   // (medida › estimación del local › promedio del tipo › valor del tipo › tabla de referencia)
   const S = hoja('SECTORES');
-  const filas = sectoresConExigencias(resumenSectores(cargar().locales), S).map(s => [s.planta, s.sector, s.m2, s.n, s.sd, s.q == null ? 's/d' : s.q, s.riesgo, s.como, s.riesgoTxt, s.vent, s.F, s.potA + ' · ' + s.potB]);
+  const dR = cargar();
+  const filas = sectoresConExigencias(resumenSectores(dR.locales), S, dR.detalle).map(s => [s.planta, s.sector, s.m2, s.n, s.sd, s.q == null ? 's/d' : s.q, s.riesgo, s.como, s.riesgoTxt, s.vent, s.F, s.potA + ' · ' + s.potB]);
   S.getRange(1, 9, 1, 4).setValues([['RIESGO (TABLA 2.1 DEL ANEXO VII: R3 MUY COMBUSTIBLE O R4 COMBUSTIBLE) · se puede cambiar', 'VENTILACIÓN (NATURAL O MECÁNICA) · se puede cambiar', 'RESISTENCIA AL FUEGO EXIGIBLE (CUADRO 2.2.1 O 2.2.2)', 'POTENCIAL EXTINTOR MÍNIMO (PUNTOS 4.1 Y 4.2)']]);
   if (S.getLastRow() > 1) S.getRange(2, 1, S.getLastRow() - 1, 12).clearContent();
   if (filas.length) S.getRange(2, 1, filas.length, 12).setValues(filas);
@@ -320,7 +321,13 @@ const POT_B = { 2: ['6 B', '8 B', '10 B', '20 B'], 3: ['4 B', '6 B', '8 B', '10 
 const NOM_RIESGO = { 2: 'R2 · Inflamable', 3: 'R3 · Muy combustible', 4: 'R4 · Combustible', 5: 'R5 · Poco combustible' };
 function rango(q) { return q <= 15 ? 0 : q <= 30 ? 1 : q <= 60 ? 2 : q <= 100 ? 3 : 4; }
 /** Suma a cada sector el riesgo y la ventilación (columnas que se pueden cambiar en SECTORES) y lo que exige el Anexo VII. */
-function sectoresConExigencias(secs, S) {
+const LIQ_LOCAL = /cocina|grupo[s]? electr|electr[oó]geno|laboratorio|farmacia|caldera|combustible|gasoil|aceite/i;
+const LIQ_OBJ = /gasoil|aceite|alcohol|combustible|inflamable|solvente|xilol|formol/i;
+function hayLiquidos(s, det) {
+  return s.locales.some(l => LIQ_LOCAL.test((l.nombre || '') + ' ' + (l.servicio || '') + ' ' + (l.tipo || '')) ||
+    (det && (det[l.planta + '|' + l.cod] || []).some(x => LIQ_OBJ.test(String(x.objeto)))));
+}
+function sectoresConExigencias(secs, S, det) {
   const prev = {};
   if (S && S.getLastRow() > 1) S.getRange(2, 1, S.getLastRow() - 1, 10).getValues().forEach(r => { if (r[1]) prev[r[0] + '|' + r[1]] = [r[8], r[9]]; });
   return secs.map(s => {
@@ -329,11 +336,13 @@ function sectoresConExigencias(secs, S) {
     const r = m ? +m[1] : 3;
     const vent = /mec/i.test(String(p[1] || '')) ? 'Mecánica' : 'Natural';
     s.riesgoN = r; s.riesgoTxt = NOM_RIESGO[r]; s.vent = vent;
+    if (s.sector === 's/d') { s.F = 'No corresponde (no es sector de incendio)'; s.potA = '—'; s.potB = '—'; return s; }
     if (s.q == null) { s.F = 's/d'; s.potA = 's/d'; s.potB = 's/d'; return s; }
     const k = rango(s.q);
+    s.liq = hayLiquidos(s, det);
     s.F = (vent === 'Mecánica' ? F_MEC : F_NAT)[r][k];
     s.potA = k === 4 ? 'Se determina en cada caso' : POT_A[r][k];
-    s.potB = k === 4 ? 'Se determina en cada caso' : POT_B[r][k];
+    s.potB = !s.liq ? 'sin clase B' : k === 4 ? 'Se determina en cada caso' : (POT_B[r][k] === '—' ? 'sin clase B' : POT_B[r][k]);
     return s;
   });
 }
@@ -501,7 +510,9 @@ function armarAnexo() {
     return t;
   };
 
-  const secsX = sectoresConExigencias(secs, hoja('SECTORES'));
+  const secsAll = sectoresConExigencias(secs, hoja('SECTORES'), d.detalle);
+  const secsX = secsAll.filter(s => s.sector !== 's/d');
+  const fuera = secsAll.filter(s => s.sector === 's/d');
   const izq = DocumentApp.HorizontalAlignment.LEFT;
   const tablaSimple = (filas, anchos) => { const t = tabla(filas[0], filas.slice(1), anchos, false); return t; };
 
@@ -517,7 +528,7 @@ function armarAnexo() {
   tablaSimple([['Dato', ''], ['Establecimiento', 'Hospital María Humphreys (HMH)'], ['Localidad', 'Trelew, Chubut'], ['Actividad', 'Atención de la salud con internación'], ['Plantas estudiadas', 'Planta baja y planta alta'], ['Metodología aplicada', 'Ley 19.587, Decreto 351/79, capítulo 18 y Anexo VII'], ['Fecha', ahora.slice(0, 10)]], [140, 332]);
 
   titulo('2. Definiciones', 1);
-  [['Carga de fuego', 'Peso en madera por unidad de superficie (kg/m²) capaz de desarrollar una cantidad de calor equivalente a la de los materiales contenidos en el sector de incendio. Como patrón de referencia se considera madera con un poder calorífico de 4.400 kcal/kg (Anexo VII, punto 1.2).'],
+  [['Carga de fuego', 'Peso en madera por unidad de superficie (kg/m²) capaz de desarrollar una cantidad de calor equivalente a la de los materiales contenidos en el sector de incendio. Como patrón de referencia se considera madera con poder calorífico inferior de 18,41 MJ/kg, equivalente a 4.400 kcal/kg (Anexo VII, punto 1.2).'],
    ['Sector de incendio', 'Local o conjunto de locales delimitados por muros y entrepisos de resistencia al fuego acorde con el riesgo y la carga de fuego que contiene, comunicado con un medio de escape (punto 1.11).'],
    ['Resistencia al fuego', 'Tiempo, en minutos, durante el cual un elemento de construcción ensayado conserva su capacidad resistente o funcional en un ensayo de incendio (punto 1.10). Se expresa como F30, F60, F90, etc.'],
    ['Muro cortafuego', 'Muro construido con materiales de resistencia al fuego similares a la exigida al sector de incendio que divide (punto 1.7).'],
@@ -526,7 +537,7 @@ function armarAnexo() {
   ].forEach(x => { const p = parr(x[0] + ': ' + x[1]); p.editAsText().setBold(0, x[0].length, true); });
 
   titulo('3. Carga de fuego', 1);
-  parr('La carga de fuego de cada sector es la cantidad de calor por unidad de superficie que produciría la combustión total de los materiales combustibles que contiene, expresada en kilogramos de madera equivalente: Qf = Σ (masa × poder calorífico) / (superficie × 4.400 kcal/kg). Se aplicaron tres métodos: relevamiento en el lugar, estimación con el inventario de mobiliario del HMH (Benedetti) y valores tabulados por tipo de local (Rosato). El edificio cuenta con climatización central por conductos (planos de conductos termomecánicos conforme a obra), por lo que la resistencia al fuego se determina con el cuadro 2.2.2 (ventilación mecánica), salvo en el edificio de gases medicinales.');
+  parr('La carga de fuego de cada sector es la cantidad de calor por unidad de superficie que produciría la combustión total de los materiales combustibles que contiene, expresada en kilogramos de madera equivalente: Qf = Σ (masa × poder calorífico) / (superficie × 4.400 kcal/kg). Se aplicaron tres métodos: relevamiento en el lugar, estimación con el inventario de mobiliario del HMH (Benedetti) y valores tabulados por tipo de local (Rosato); en los dos últimos los valores ya están expresados en kilogramos de madera equivalente. Se consideró el contenido habitual de cada local. La superficie de cada sector es la suma de las superficies útiles de sus locales, medidas sobre los planos conforme a obra. Para la Tabla 2.1, el hospital se encuadra por asimilación en la actividad «Residencial · Administrativo» (internación, atención y oficinas), que admite los riesgos R3 y R4; se adoptó R3 (muy combustible) porque predominan madera, papel y textiles. El potencial extintor clase B se indica solo en los sectores con líquidos inflamables (cocina, grupos electrógenos, laboratorio, farmacia). El edificio cuenta con climatización central por conductos (planos de conductos termomecánicos conforme a obra), por lo que la resistencia al fuego se determina con el cuadro 2.2.2 (ventilación mecánica), salvo en el edificio de gases medicinales.');
 
   titulo('4. Tablas del Anexo VII', 1);
   parr('Tabla 2.1 · Riesgo según la actividad predominante', { neg: true, color: AZUL, after: 2, ls: 1.15, al: izq });
@@ -576,7 +587,7 @@ function armarAnexo() {
     titulo(nPlanta[pl], 2);
     delPl.forEach(s => {
       parr(nomSec(s.sector) + (desc[pl] && desc[pl][s.sector] ? ' · ' + desc[pl][s.sector] : ''), { neg: true, color: AZUL, before: 8, after: 2, ls: 1.15, al: izq });
-      parr('Superficie cubierta: ' + n2(s.m2) + ' m² · Métodos (% de la superficie): ' + s.comoCorto, { tam: 9, after: 4, al: izq, ls: 1.15 });
+      parr('Superficie del sector (suma de locales): ' + n2(s.m2) + ' m² · Métodos (% de la superficie): ' + s.comoCorto, { tam: 9, after: 4, al: izq, ls: 1.15 });
       const filas = materiales(s).map(m => [m.k, m.unidad === 'locales' ? m.cant + (m.cant === 1 ? ' local' : ' locales') : n0(m.cant), n0(m.kg * KCAL_MADERA), n2(m.kg)]);
       filas.push(['Total calorías', '', n0(s.kg * KCAL_MADERA), '']);
       filas.push(['Kilos de madera equivalente', '', '', n0(s.kg)]);
@@ -591,6 +602,16 @@ function armarAnexo() {
   titulo('7. Resumen por sector', 1);
   const filasR = secsX.map(s => [nPlanta[s.planta] || s.planta, nomSec(s.sector), n2(s.m2), n0(s.kg), n2(s.q), s.riesgoTxt, s.F, s.potA + ' · ' + s.potB]);
   tabla(['Planta', 'Sector de incendio', 'Superficie (m²)', 'Madera eq. (kg)', 'Qf (kg/m²)', 'Riesgo', 'Resistencia al fuego', 'Potencial extintor mínimo'], filasR, [46, 80, 52, 54, 44, 66, 58, 72]);
+  const fueraL = [].concat.apply([], fuera.map(s => s.locales));
+  if (fueraL.length) {
+    parr('Locales no incluidos en un sector de incendio', { neg: true, color: AZUL, before: 8, after: 2, ls: 1.15, al: izq });
+    parr('Los siguientes locales quedan fuera de los sectores dibujados en los planos (circulaciones generales, ascensores y áreas exteriores). No constituyen sectores de incendio y no se les asigna resistencia al fuego ni potencial extintor propios: ' + fueraL.map(l => nPlanta[l.planta] + ' ' + l.cod + ' (' + (l.nombre || l.servicio || 's/d') + (l.m2 ? ', ' + n2(l.m2) + ' m²' : ', superficie s/d') + ')').join('; ') + '.', { tam: 9 });
+  }
+
+  // firma
+  const fz = parr('Belén Pellegrini', { neg: true, color: AZUL, before: 36, after: 0, ls: 1.15, al: DocumentApp.HorizontalAlignment.RIGHT });
+  parr('Licenciada en Higiene, Seguridad y Medio Ambiente del Trabajo · MP LCOHSECH0383', { tam: 9, after: 0, ls: 1.15, al: DocumentApp.HorizontalAlignment.RIGHT });
+  parr('Servicio de Higiene y Seguridad Laboral · HZT / HMH', { tam: 9, after: 0, ls: 1.15, al: DocumentApp.HorizontalAlignment.RIGHT });
 
   doc.setName(NOMBRE_ANEXO);
   doc.saveAndClose();
