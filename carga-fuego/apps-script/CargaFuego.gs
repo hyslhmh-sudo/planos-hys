@@ -451,19 +451,22 @@ function armarAnexo() {
   const tabla = (enc, filas, anchos, total) => {
     const t = body.appendTable([enc].concat(filas));
     t.setBorderColor('#B8CCD4').setBorderWidth(0.5);
-    for (let i = 0; i < t.getNumRows(); i++) {
+    // estilo de toda la tabla de una vez (rápido); solo encabezado y total se tocan celda por celda
+    const at = {};
+    at[DocumentApp.Attribute.FONT_FAMILY] = LETRA; at[DocumentApp.Attribute.FONT_SIZE] = 8; at[DocumentApp.Attribute.FOREGROUND_COLOR] = GRIS;
+    at[DocumentApp.Attribute.LINE_SPACING] = 1; at[DocumentApp.Attribute.SPACING_AFTER] = 0; at[DocumentApp.Attribute.SPACING_BEFORE] = 0;
+    at[DocumentApp.Attribute.PADDING_TOP] = 2; at[DocumentApp.Attribute.PADDING_BOTTOM] = 2;
+    t.setAttributes(at);
+    if (anchos) anchos.forEach((w, j) => t.setColumnWidth(j, w));
+    const marcar = (i, fondo, blanco) => {
       const row = t.getRow(i);
       for (let j = 0; j < row.getNumCells(); j++) {
-        const c = row.getCell(j);
-        c.setPaddingTop(2).setPaddingBottom(2).setPaddingLeft(4).setPaddingRight(4);
-        if (anchos && anchos[j]) c.setWidth(anchos[j]);
-        const p = c.getChild(0).asParagraph();
-        p.setLineSpacing(1).setSpacingAfter(0).setAlignment(DocumentApp.HorizontalAlignment.LEFT);
-        const tx = p.editAsText(); tx.setFontFamily(LETRA).setFontSize(8).setForegroundColor(i === 0 ? '#FFFFFF' : GRIS).setBold(i === 0 || (total && i === t.getNumRows() - 1));
-        if (i === 0) c.setBackgroundColor(AZUL);
-        else if (total && i === t.getNumRows() - 1) c.setBackgroundColor(FONDO);
+        const c = row.getCell(j); c.setBackgroundColor(fondo);
+        c.editAsText().setBold(true).setForegroundColor(blanco ? '#FFFFFF' : AZUL);
       }
-    }
+    };
+    marcar(0, AZUL, true);
+    if (total) marcar(t.getNumRows() - 1, FONDO, false);
     body.appendParagraph('').setSpacingAfter(2);
     return t;
   };
