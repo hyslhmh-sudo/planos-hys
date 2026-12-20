@@ -348,6 +348,8 @@ function resumenSectores(locs) {
     const sinDato = s.m2 ? Math.round(100 * (s.m2 - s.m2c) / s.m2) : 0;
     if (sinDato > 0) partes.push('sin dato ' + sinDato + ' %');
     s.como = (partes.join(' · ') || 's/d') + ' (de la superficie)';
+    const corto = { 'Recorrida': 'recorrida', 'Estimación del local': 'estimación', 'Promedio del tipo': 'promedio del tipo', 'Valor del tipo de local': 'tipo de local', 'Tabla de referencia': 'tabla' };
+    s.comoCorto = ORDEN_ORIGEN.filter(o => s.por[o]).map(o => corto[o] + ' ' + Math.round(100 * s.por[o] / (s.m2 || 1)) + ' %').concat(sinDato > 0 ? ['sin dato ' + sinDato + ' %'] : []).join(' · ') || 's/d';
     return s;
   });
 }
@@ -488,8 +490,8 @@ function armarAnexo() {
 
   // 2. resumen
   titulo('2. Resumen por sector', 1);
-  const filasR = secs.map(s => [nPlanta[s.planta] || s.planta, nomSec(s.sector), n2(s.m2), String(s.n), n2(s.q), s.riesgo, s.como]);
-  tabla(['Planta', 'Sector de incendio', 'Superficie (m²)', 'Locales', 'Carga de fuego (kg/m²)', 'Nivel', 'Origen del dato'], filasR, [52, 92, 58, 40, 60, 40, 130]);
+  const filasR = secs.map(s => [nPlanta[s.planta] || s.planta, nomSec(s.sector), n2(s.m2), String(s.n), n2(s.q), s.riesgo, s.comoCorto]);
+  tabla(['Planta', 'Sector de incendio', 'Superficie (m²)', 'Locales', 'Carga de fuego (kg/m²)', 'Nivel', 'Origen del dato (% de la superficie)'], filasR, [50, 92, 56, 44, 56, 38, 136]);
   const conQ = secs.filter(s => s.q != null && s.sector !== 's/d');
   if (conQ.length) {
     const mx = conQ.reduce((a, b) => b.q > a.q ? b : a);
