@@ -46,6 +46,7 @@ header button.pri{background:#fff;color:var(--azul);border-color:#fff}
   <button id="bAhora"><span class="ms">directions</span>¿Qué hago ahora?</button>
   <button id="bAyuda"><span class="ms">help</span>Ayuda</button>
   <button id="bClaude" title="Copia lo que estás viendo y abre el proyecto Portal HyS en Claude para preguntar"><span class="ms">forum</span>Preguntarle a Claude</button>
+  <button id="bActu" title="Vuelve a leer de la planilla el plano base (nombres de locales, goma, paredes) y todos los archivos, sin recargar la página"><span class="ms">sync</span>Actualizar</button>
   <button id="bConex" title="Conexión con la planilla de datos (Apps Script)"><span class="ms">cloud_sync</span>Conexión</button>
   <span id="estado">Conectando…</span>
 </header>
@@ -556,6 +557,7 @@ dialog p,dialog li{font-size:14px}
     <li><b>Revisión de los 8 CAPS (18-12-2026):</b> se compararon los 8 planos rehechos con su PDF original, uno al lado del otro. Todos tienen escala (80 px por metro, escala gráfica de 0 a 5 m), m² medidos en cada local y los nombres del croquis 2023. Quedan s/d 9 locales de Tiro Federal (L01, L04, L06, L07, L08, L09, L14, L18 y L24), porque su PDF no trae nombres: se completan en «Locales del plano» una vez confirmados en el lugar. Las versiones anteriores de estos 8 CAPS (croquis 2023, versión limpia y versión HySL desde el croquis) quedan ocultas, no borradas: aparecen al final de la lista de planos, en el grupo «Planos ocultos», y se pueden volver a mostrar. Gwenda Williams, La Loma y Planta de Gas siguen con su versión HySL desde el croquis.</li>
     <li><b>HMH: puertas por modelo y antipánico (20-12-2026):</b> hay un grupo nuevo de puntos, «Puertas por modelo (relevamiento)», con un rótulo por modelo de puerta (1 común, 1A una hoja ancha, 2 vaivén de pasillo, 3 cortafuego con barral, 4 escape con barral, 5 aluminio y vidrio con barral, PP puerta y puertín, DI baño accesible, PL tapa de pleno), la puerta antipánico con su número de la lista (verde) y el paso entre bloques J (ámbar), que es el que se verifica uno por uno en la recorrida. En el HMH, planta baja y planta alta, hay dos archivos de Incendio por planta: «Puertas por modelo» y «Puertas antipánico». El modelo de planta alta sale de las capas del DWG del proyecto; el de planta baja se dedujo por el ancho del dibujo y por lo que relevó HyS. Si una puerta está mal, se abre el punto y se cambia el tipo, o se arrastra.</li>
     <li><b>Cómo elegir el tipo de puerta (20-12-2026):</b> al tocar un tipo de puerta en la paleta, o al abrir un punto de puerta, aparece una ficha con la foto de ejemplo, cómo reconocerla y dónde suele estar. El enlace «Ver todos los modelos de puerta» abre las fichas juntas para compararlas. En el archivo «Puertas antipánico» podés elegir directamente el modelo (3, 4 o 5) o «Puerta antipánico (barral)» si no lo sabés; el número de la lista se ve igual. Los modelos 1A, PP y DI todavía no tienen foto.</li>
+    <li><b>Actualizar (20-12-2026):</b> el botón «Actualizar» de arriba vuelve a leer de la planilla el plano base (nombres de locales, goma, paredes, escaleras) y todos los archivos, sin recargar la página. Usalo si cambiaste el plano base en otra pestaña o en otra computadora y no lo ves en el archivo abierto. Si hay cambios guardándose, espera a que terminen.</li>
     <li><b>Puertas antipánico en el croquis (20-12-2026):</b> cada puerta antipánico (las que tienen nombre «AP-NN …») sale destacada con una llamada: un globo con su número que apunta a la puerta, del color de su modelo (3 azul oscuro, 4 verde, 5 verde azulado). Las llamadas se acomodan solas para no taparse. En las referencias sale la lista «Puertas antipánico» con número, ubicación y modelo.</li>
     <li><b>Código, anexo y página del plano (20-12-2026):</b> en «Croquis imprimible», debajo del título, completás el código del plano, el anexo y la página (por ejemplo, 3 de 12). Salen arriba a la derecha del encabezado, en dos renglones: «Código · Pág. 3/12» y «Anexo · fecha». Son obligatorios para descargar el PDF para imprimir; para la vista previa o el PNG no hace falta. Si el PDF sale de varias hojas (referencias en hoja 2, todos los carteles o todos los servicios), la página sigue sola. Quedan guardados para cada archivo.</li>
     <li><b>Puertas antipánico con modelo:</b> en el archivo «Puertas antipánico» cada puerta puede ir con su modelo (3, 4 o 5). Se ve como «05 (4)»: número de la lista y, entre paréntesis, el modelo. Si no sabés el modelo, usá «Puerta antipánico (barral)» y queda como «a confirmar».</li>
@@ -2925,6 +2927,17 @@ $('#bConex').onclick=dlgConex;
 function apiDb(){return{doc:k=>{const [col,id]=k.split('/');return{set:o=>llamar({accion:'guardar',col,id,doc:o},true),delete:()=>llamar({accion:'guardar',col,id,doc:null},true)}}}}
 const apiAssets={upload:async f=>{const b64=await new Promise((ok,mal)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=mal;fr.readAsDataURL(f)});const j=await llamar({accion:'subir',nombre:f.name||'archivo',tipo:f.type,base64:b64},true);return{url:j.nombre}}};
 const dlLocal={save:async({filename,data})=>{const u=URL.createObjectURL(data);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}};
+/* ---------- actualizar desde la planilla sin recargar ---------- */
+async function actualizarDesdePlanilla(){
+  if(!(api&&api.url&&db)){aviso('Esta copia no está conectada a la planilla: no hay nada que actualizar.');return}
+  if(Object.keys(tiempos).length||Object.keys(enCurso).length){aviso('Hay cambios guardándose: esperá unos segundos y volvé a tocar «Actualizar».');return}
+  try{estado('Actualizando desde la planilla…');const j=await llamar({accion:'cargar'});const d=j.datos||{};
+    for(const [col,src] of [['plDb',d.planos],['circ',d.circuitos],['marc',d.marcas],['capas',d.capas],['aj',d.ajustes]]){const o=S[col];for(const k of Object.keys(o))delete o[k];Object.assign(o,src||{})}
+    const sel=S.pid,cap=S.cap;armarPlanos();llenarPlanos();if(S.pl[sel]){S.pid=sel;S.cap=S.capas[cap]?cap:''}
+    if(P()&&typeof cargarLocs==='function')await cargarLocs(P()).catch(()=>{});
+    $('#det').dataset.id='';pintar();panel();estado('Actualizado: plano base y archivos al día');aviso('Listo: se leyeron de nuevo el plano base (nombres, goma, paredes) y todos los archivos.')}
+  catch(e){estado('No se pudo actualizar',true);aviso('No se pudo actualizar: '+(e&&e.message||e))}}
+$('#bActu').onclick=actualizarDesdePlanilla;
 /* ---------- arranque ---------- */
 armarPlanos();llenarPlanos();pintar();panel();
 (async()=>{
