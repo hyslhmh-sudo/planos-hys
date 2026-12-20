@@ -205,6 +205,7 @@ async function api(p){const c=conex();if(!c)throw new Error('Falta configurar la
 
 /* ---------- datos ---------- */
 async function cargarDatos(){
+  if(!conex()){$('#lista').innerHTML='<p style="padding:12px"><b>Falta la conexión con la planilla.</b> Abrí el enlace completo que te pasó HyS (trae la conexión incluida) o tocá el engranaje de arriba y completá la dirección y la clave.</p>';$('#resumen').textContent='Sin conexión con la planilla.';$('#bConex').click();return}
   const cache=LS.get('datos',null);if(cache){D=cache;pintarLista()}
   try{const j=await api({accion:'cargar'});D=j.datos;LS.set('datos',D);pintarLista()}
   catch(e){if(!cache){$('#lista').innerHTML=`<p style="padding:12px">${esc(e.message)}</p>`}else aviso('Sin conexión: se muestran los datos guardados en el celular.')}
@@ -221,7 +222,7 @@ function pintarLista(){
   const rel=base.filter(l=>l.relevar!=='No'),hechos=rel.filter(hecho).length;
   $('#resumen').textContent=`${S.pl==='PB'?'Planta baja':'Planta alta'}: ${hechos} de ${rel.length} locales a relevar ya tienen ficha.`;
   $('#lista').innerHTML=ls.length?ls.map(l=>{const h=hecho(l),t=l.relevar==='Modelo'?'<span class="tag t-mod">Modelo</span>':l.relevar.startsWith('Crítico')?'<span class="tag t-crit">Crítico</span>':'<span class="tag t-no">Otro local</span>';
-    return `<div class="loc" data-cod="${esc(l.cod)}" role="button" tabindex="0"><span class="cod">${esc(l.cod)}</span><div style="flex:1"><div>${esc(l.tipo)}</div><div class="peq">${esc(l.servicio)} · ${esc(l.sector)} · ${l.m2?String(l.m2).replace('.',','):'s/d'} m²</div></div>${h?`<span class="tag t-ok">✓ ${esc(h)}</span>`:t}</div>`}).join(''):'<p style="padding:12px">No hay locales con ese filtro.</p>';
+    return `<div class="loc" data-cod="${esc(l.cod)}" role="button" tabindex="0"><span class="cod">${esc(l.cod)}</span><div style="flex:1"><div>${esc(l.tipo)}</div><div class="peq">${esc(l.servicio)} · ${esc(l.sector)} · ${l.m2?String(l.m2).replace('.',','):'s/d'} m²</div></div>${h?`<span class="tag t-ok">✓ ${esc(h)}</span>`:t}</div>`}).join(''):(D.locales.length?'<p style="padding:12px">No hay locales con ese filtro.</p>':'<p style="padding:12px">Todavía no se cargaron los locales. Revisá la conexión (engranaje de arriba).</p>');
 }
 $$('[data-pl]').forEach(b=>b.onclick=()=>{S.pl=b.dataset.pl;LS.set('pl',S.pl);pintarLista()});
 $$('[data-f]').forEach(b=>b.onclick=()=>{S.f=b.dataset.f;pintarLista()});
