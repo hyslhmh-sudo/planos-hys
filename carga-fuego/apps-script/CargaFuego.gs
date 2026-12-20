@@ -526,7 +526,7 @@ function armarAnexo() {
   ].forEach(x => { const p = parr(x[0] + ': ' + x[1]); p.editAsText().setBold(0, x[0].length, true); });
 
   titulo('3. Carga de fuego', 1);
-  parr('La carga de fuego de cada sector es la cantidad de calor por unidad de superficie que produciría la combustión total de los materiales combustibles que contiene, expresada en kilogramos de madera equivalente: Qf = Σ (masa × poder calorífico) / (superficie × 4.400 kcal/kg). Se aplicaron tres métodos: relevamiento en el lugar, estimación con el inventario de mobiliario del HMH (Benedetti) y valores tabulados por tipo de local (Rosato).');
+  parr('La carga de fuego de cada sector es la cantidad de calor por unidad de superficie que produciría la combustión total de los materiales combustibles que contiene, expresada en kilogramos de madera equivalente: Qf = Σ (masa × poder calorífico) / (superficie × 4.400 kcal/kg). Se aplicaron tres métodos: relevamiento en el lugar, estimación con el inventario de mobiliario del HMH (Benedetti) y valores tabulados por tipo de local (Rosato). El edificio cuenta con climatización central por conductos (planos de conductos termomecánicos conforme a obra), por lo que la resistencia al fuego se determina con el cuadro 2.2.2 (ventilación mecánica), salvo en el edificio de gases medicinales.');
 
   titulo('4. Tablas del Anexo VII', 1);
   parr('Tabla 2.1 · Riesgo según la actividad predominante', { neg: true, color: AZUL, after: 2, ls: 1.15, al: izq });
@@ -550,6 +550,10 @@ function armarAnexo() {
       im.setWidth(w).setHeight(Math.round(w * r));
     } catch (e) { parr('Plano de sectores de ' + nPlanta[pl].toLowerCase() + ': s/d'); }
   });
+
+  parr('Observación sobre la compartimentación', { neg: true, color: AZUL, before: 8, after: 2, ls: 1.15, al: izq });
+  parr('En la recorrida del Servicio de Higiene y Seguridad Laboral se verificó que solo los sectores B y B1 y las cajas de escalera están compartimentados. En los sectores A, C, D y E los pasos entre bloques tienen puertas comunes, no resistentes al fuego, o no tienen puerta, y se observa ingreso de humo. Mientras esta situación se mantenga, esos bloques no funcionan como sectores de incendio independientes en los términos del punto 1.11 del Anexo VII: ante un incendio se comportan como un único espacio junto con los locales con los que se comunican.');
+  parr('Para que cada bloque funcione como sector de incendio, sus muros, puertas y cierres deben alcanzar la resistencia al fuego indicada para ese sector en este estudio, con puertas de cierre automático y juntas y pasos de instalaciones sellados.');
 
   // materiales de cada sector, agrupados por objeto o material
   const materiales = s => {
