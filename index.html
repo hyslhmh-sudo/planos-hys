@@ -311,7 +311,7 @@ dialog p,dialog li{font-size:14px}
     <div class="campo">Qué dice cada rótulo<div class="fila" style="gap:10px;flex-wrap:wrap"><label><input type="checkbox" id="qRC" checked> Código</label><label><input type="checkbox" id="qRN" checked> Nombre</label><label><input type="checkbox" id="qRM"> m²</label></div></div>
     <div class="campo">Tamaño de los rótulos de locales<select id="qRotT"><option value="1">Normal</option><option value="1.6">Grande</option><option value="2.2">Muy grande (para relevar en papel)</option></select></div>
   </div>
-  <div class="fila" style="gap:14px;margin-bottom:6px;font-size:13px"><label><input type="checkbox" id="qCalles" checked> Nombres de las calles</label><label><input type="checkbox" id="qNorte" checked> Norte</label><label><input type="checkbox" id="qRef2"> Referencias en una segunda hoja</label><label><input type="checkbox" id="qTelSi" checked> Teléfonos de emergencia en este croquis</label><label id="qAnxDetL" hidden><input type="checkbox" id="qAnxDet" checked> Anexo con el detalle de cada dispositivo (tipo, código, lazo, sector y local)</label></div>
+  <div class="fila" style="gap:14px;margin-bottom:6px;font-size:13px"><label><input type="checkbox" id="qCalles" checked> Nombres de las calles</label><label><input type="checkbox" id="qNorte" checked> Norte</label><label><input type="checkbox" id="qRef2"> Referencias en una segunda hoja</label><label><input type="checkbox" id="qTelSi" checked> Teléfonos de emergencia en este croquis</label><label id="qAnxDetL" hidden><input type="checkbox" id="qAnxDet" checked> Anexo con el detalle de cada elemento (tipo, código, lazo, sector y local)</label></div>
   <p class="nota">El croquis sale girado igual que se ve en pantalla.</p>
   <p class="nota">Los locales marcados «No sale en el croquis» nunca se imprimen.</p>
   <div id="qCircBox"><div class="campo">Circuitos que salen en el croquis</div>
@@ -486,7 +486,8 @@ dialog p,dialog li{font-size:14px}
     <li><b>Cambiar el tamaño de varios íconos a la vez:</b> tocá un ícono, ajustá «Tamaño» y después «Igual a todos los …» (solo los de ese tipo, por ejemplo todas las salidas) o «Igual a todos los íconos del archivo». Se aplica a los íconos del archivo abierto (no a puertas ni textos).</li>
     <li><b>Mover, girar, agrandar y borrar un ícono:</b> arrastralo para moverlo. Al tocarlo se abre su panel: «Giro» lo gira de a 90° o de a 15° (o escribís los grados); con la computadora, la tecla R lo gira 90° a la derecha y Mayús + R a la izquierda. «Tamaño» lo agranda o achica. Las puertas, ventanas y vanos se dibujan con su <b>ancho real</b> si el plano tiene la escala cargada (puerta 0,90 m, puerta de dos hojas 1,60 m, ventana 1,20 m; el ancho se cambia en el panel); en planos sin escala se ven con un tamaño fijo. «Espejar» hace que la puerta abra para el otro lado. Las flechas tienen color a elección. «Duplicar» pone una copia al lado (sirve para poner muchas puertas o flechas iguales). «Eliminar ícono» lo borra (se pide confirmar y se recupera con «Deshacer»). Todo se guarda con el archivo de trabajo abierto, como los demás puntos.</li>
     <li><b>Extintores:</b> además del código del portal, el panel tiene «Agente extintor / clase» (ABC, BC, CO₂, agua, espuma, K, HCFC o s/d). La clase aparece debajo del ícono y, en el croquis, en las referencias (por ejemplo «Clase: ABC ×3, s/d ×1»). Extintores, hidrantes, pulsadores y puntos de residuos llevan el código del portal: la primera vez pegá la lista de códigos de la planilla. Cada elemento admite hasta 5 fotos.</li>
-    <li><b>Anexo de impresión con el detalle de los dispositivos:</b> en los archivos con elementos de incendio (detectores de todos los tipos, pulsadores, sirenas, módulos, displays, centrales, extintores, hidrantes), el croquis tiene la opción «Anexo con el detalle de cada dispositivo». Al descargar el PDF se agregan, después del plano, hojas con un resumen por tipo y por sector de incendio y una tabla con cada dispositivo: número, código, tipo, lazo, sector, local y observaciones. Las hojas del anexo siguen la numeración del plano: sumalas al «total de páginas».</li>
+    <li><b>Gases medicinales · llaves de corte:</b> el archivo «Gases medicinales · llaves de corte · Planta baja» tiene cada caja de llaves de corte (oxígeno, aire comprimido y vacío) con su código LLC-PB-nn, el sector de incendio y el local, tomada del plano de llaves de corte de planta baja de la carpeta técnica del HMH.</li>
+    <li><b>Anexo de impresión con el detalle de los dispositivos:</b> en los archivos con elementos de incendio (detectores de todos los tipos, pulsadores, sirenas, módulos, displays, centrales, extintores, hidrantes) y en los de llaves de corte de gases medicinales, el croquis tiene la opción «Anexo con el detalle de cada dispositivo». Al descargar el PDF se agregan, después del plano, hojas con un resumen por tipo y por sector de incendio y una tabla con cada dispositivo: número, código, tipo, lazo, sector, local y observaciones. Las hojas del anexo siguen la numeración del plano: sumalas al «total de páginas».</li>
     <li><b>Detección de incendio:</b> en la paleta de Incendio hay un ícono para cada dispositivo del sistema de detección: detector de humo en cielorraso (círculo con D), detector de humo en entretecho (cuadrado con D), detector multicriterio (DM), detector de gas (G), pulsador manual, sirena con estrobo, módulos ISO, FMM y FCM, display de alarma (AL) y central. Cada uno lleva su código de lazo (por ejemplo L1D040: lazo 1, detector 40). En el nombre figura el sector de incendio y el local; en «Observaciones», el tipo completo. Los archivos «Detección de incendio · Planta baja / Planta alta» se armaron con los planos de detección de la carpeta técnica del HMH.</li>
     <li>Agregá puntos de generación, acopio intermedio, depósito final, lavadero, cocina, ascensores, accesos, elementos de incendio y notas. Se numeran solos dentro de cada archivo.</li>
     <li>Para quitar un punto: tocalo y usá «Eliminar punto» (pide confirmar). «Borrar todos» quita todos los puntos del archivo abierto, también con confirmación.</li>
@@ -678,7 +679,7 @@ const MARCAS=[
  {id:'cald',g:'Servicios',n:'Caldera / sala de calderas',c:'#5D4037',f:'ico',ico:'cald'},
  {id:'ter',g:'Servicios',n:'Termotanque / calefón',c:'#5D4037',f:'ico',ico:'ter'},
  {id:'ge',g:'Servicios',n:'Grupo electrógeno',c:'#37474F',f:'ico',ico:'ge'},
- {id:'gas',g:'Servicios',n:'Corte de gas o gases medicinales',c:'#00838F',f:'ico',ico:'gas'},
+ {id:'gas',g:'Servicios',n:'Corte de gas o gases medicinales',c:'#00838F',f:'ico',ico:'gas',cod:1},
  {id:'oxi',g:'Servicios',n:'Oxígeno / gases medicinales',c:'#00838F',f:'ico',ico:'oxi'},
  {id:'lavm',g:'Servicios',n:'Lavamanos',c:'#0277BD',f:'c',s:'LM'},
  {id:'pil',g:'Servicios',n:'Pileta / bacha',c:'#0277BD',f:'rect',s:'PB'},
@@ -2421,7 +2422,7 @@ async function armarCroquis(){
   return{c,c2,pv,W,H};
 }
 
-const TIPOS_ANX=/^(det|detc|dete|detm|detg|pul|sir|cen|iso|fmm|fcm|disp|ext|hid|roc)$/;
+const TIPOS_ANX=/^(det|detc|dete|detm|detg|pul|sir|cen|iso|fmm|fcm|disp|ext|hid|roc|gas)$/;
 const marcsAnexo=()=>marcsPlano().filter(q=>TIPOS_ANX.test(q.tipo)&&(!C()||q.cap===C().id));
 const ponerAnxDet=()=>{const l=$('#qAnxDetL');if(l)l.hidden=!marcsAnexo().length};
 async function armarAnexoDet(W,H,pg0){
