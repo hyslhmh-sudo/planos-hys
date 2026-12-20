@@ -50,6 +50,7 @@ function responder(p) {
       case 'guardar': return salida({ ok: true, resultado: guardarFicha(p.ficha) });
       case 'recalcular': return salida({ ok: true, resultado: recalcular() });
       case 'anexo': return salida({ ok: true, anexo: armarAnexo() });
+      case 'planosLote': return salida({ ok: true, escritos: planosLote(p.col, p.docs) });
     }
     return salida({ ok: false, error: 'Acción desconocida' });
   } catch (err) {
@@ -628,4 +629,29 @@ function armarAnexo() {
   doc.setName(NOMBRE_ANEXO);
   doc.saveAndClose();
   return { url: 'https://docs.google.com/document/d/' + doc.getId() + '/edit', fecha: ahora, sectores: secs.length };
+}
+
+
+/* Carga en lote de elementos en la planilla de la herramienta de planos (mismo formato que su guardado) */
+function planosLote(col, docs) {
+  if (['marcas', 'capas'].indexOf(col) < 0 || !Array.isArray(docs)) throw new Error('Datos inválidos');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const h = SpreadsheetApp.openById(PLANOS_DATOS).getSheetByName(col);
+    const n = h.getLastRow();
+    const ids = n >= 2 ? h.getRange(2, 1, n - 1, 1).getValues().map(function (r) { return String(r[0]); }) : [];
+    const pos = {};
+    ids.forEach(function (id, i) { if (id) pos[id] = i + 2; });
+    const nuevas = [];
+    docs.forEach(function (doc) {
+      const fila = [doc.id, doc.pid || '', doc.tipo || doc.tema || '', String(doc.nombre || doc.n || '').slice(0, 200), doc.cap || '', new Date(), JSON.stringify(doc)];
+      if (pos[doc.id]) h.getRange(pos[doc.id], 1, 1, 7).setValues([fila]);
+      else nuevas.push(fila);
+    });
+    if (nuevas.length) h.getRange(h.getLastRow() + 1, 1, nuevas.length, 7).setValues(nuevas);
+    return docs.length;
+  } finally {
+    lock.releaseLock();
+  }
 }
