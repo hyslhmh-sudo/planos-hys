@@ -176,6 +176,15 @@ function guardarFicha(fi) {
       loc = { planta: fi.planta, cod: fi.cod, m2: fi.nuevo.m2, tipo: fi.tipo };
     }
     loc = loc || {};
+    // corrección de tipo o nombre hecha en la recorrida
+    if (loc.cod && ((fi.tipo && fi.tipo !== loc.tipo) || (fi.nombreLocal && fi.nombreLocal !== (loc.nombre || loc.dwg)))) {
+      const L2 = tabla('LOCALES'); const cC = L2.col('CODIGO'), cT = L2.col('TIPO'), cN = L2.col('NOMBRE EN EL PLANO'), cO = L2.col('DE DONDE SALE');
+      const i = L2.filas.findIndex(r => String(r[0]) === fi.planta && String(r[cC]) === fi.cod);
+      if (i >= 0) {
+        if (fi.tipo && fi.tipo !== loc.tipo) { L2.h.getRange(i + 2, cT + 1).setValue(fi.tipo); if (cO >= 0) L2.h.getRange(i + 2, cO + 1).setValue('corregido en la recorrida (' + (fi.relevaron || '') + ')'); loc.tipo = fi.tipo; }
+        if (fi.nombreLocal && fi.nombreLocal !== (loc.nombre || loc.dwg) && cN >= 0) L2.h.getRange(i + 2, cN + 1).setValue(fi.nombreLocal);
+      }
+    }
     const q = loc.m2 && completo ? kcal / (loc.m2 * KCAL_MADERA) : null;
     F.appendRow([ahora, fi.planta, fi.cod, fi.tipo || loc.tipo || '', fi.coincide || 's/d', fi.sinAcceso ? 'Sí' : 'No',
       (fi.fotos || []).map(f => f.url).join('\n'), fi.relevaron || '', q == null ? 's/d' : Math.round(q * 100) / 100,
