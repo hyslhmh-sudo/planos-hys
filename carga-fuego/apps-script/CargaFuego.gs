@@ -131,7 +131,7 @@ function cargar() {
     l.carga = v == null ? null : Math.round(v * 100) / 100;
     l.origen = o;
   });
-  // lo cargado en cada local: recorridas (MUESTRAS) y estimación de escritorio (MOBILIARIO POR LOCAL)
+  // lo cargado en cada local: recorridas (MUESTRAS) y estimación (MOBILIARIO POR LOCAL)
   const fecha = x => x instanceof Date ? Utilities.formatDate(x, TZ, 'dd/MM/yyyy') : String(x || 's/d');
   const detalle = {};
   const sumar = (k, o) => (detalle[k] = detalle[k] || []).push(o);
@@ -148,7 +148,7 @@ function cargar() {
   if (MB && MB.getLastRow() > 3) MB.getRange(4, 1, MB.getLastRow() - 3, 9).getValues().forEach(r => {
     if (!r[1]) return;
     const kg = num(r[7]);
-    sumar(r[0] + '|' + r[1], { fecha: fecha(r[8]), origen: 'Estimación de escritorio', objeto: String(r[3]), cant: num(r[4]), unidad: num(r[5]), kg: kg == null ? null : Math.round(kg * 100) / 100, fuente: String(r[6] || ''), uso: String(r[2] || '') });
+    sumar(r[0] + '|' + r[1], { fecha: fecha(r[8]), origen: 'Estimación', objeto: String(r[3]), cant: num(r[4]), unidad: num(r[5]), kg: kg == null ? null : Math.round(kg * 100) / 100, fuente: String(r[6] || ''), uso: String(r[2] || '') });
   });
   const K = tabla('CATALOGO');
   const catalogo = K.filas.filter(r => r[0]).map(r => ({
@@ -203,7 +203,7 @@ function guardarFicha(fi) {
       const c = cat[it.objeto] || {};
       const kgU = it.kg != null && it.kg !== '' ? num(it.kg) : c.kg;
       const kg = kgU != null ? cant * kgU : null;
-      // objeto que no está en el catálogo (otro o pasado de la estimación de escritorio): los kilos se toman como madera equivalente
+      // objeto que no está en el catálogo (otro o pasado de la estimación): los kilos se toman como madera equivalente
       const pci = c.pci != null ? c.pci : (it.pci != null && it.pci !== '' ? num(it.pci) : (kgU != null ? KCAL_MADERA : null));
       const kc = kg != null && pci != null ? kg * pci : null;
       if (kc == null && !(c.kg === 0)) completo = false;

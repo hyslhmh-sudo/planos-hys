@@ -181,7 +181,7 @@ footer img{width:260px;max-width:80%;display:block;margin:8px auto}
   <p>El botón celeste del inicio muestra solo los locales que ya tienen datos (de la recorrida o de la estimación de HyS). Al tocar uno se ve qué tiene, la carga de fuego y el día de carga, sin poder modificarlo. Con la flecha de arriba se vuelve al inicio.</p>
   <p>Desde ahí, el botón <b>«Modificar lo cargado»</b> abre la ficha con lo que ya tiene el local para corregirlo. Al guardar queda como la carga más reciente; lo anterior se conserva como historial.</p>
   <h3>Carga de fuego de cada local</h3>
-  <p>Al lado de cada local se ve su carga de fuego en kg de madera por m² y el riesgo: <b>bajo</b> (verde, hasta 15), <b>medio</b> (amarillo, de 15 a 60) o <b>alto</b> (rojo, más de 60). Al abrir la ficha se ve cómo se obtuvo ese valor y todo lo que está cargado para el local, con el día de carga: lo relevado con el celular y la estimación de escritorio de HyS. Ese valor sale, en este orden, de lo medido en la recorrida, de lo estimado con el mobiliario cargado, del promedio de los locales del mismo tipo o de la tabla de referencia.</p>
+  <p>Al lado de cada local se ve su carga de fuego en kg de madera por m² y el riesgo: <b>bajo</b> (verde, hasta 15), <b>medio</b> (amarillo, de 15 a 60) o <b>alto</b> (rojo, más de 60). Al abrir la ficha se ve cómo se obtuvo ese valor y todo lo que está cargado para el local, con el día de carga: lo relevado con el celular y la estimación de HyS. Ese valor sale, en este orden, de lo medido en la recorrida, de lo estimado con el mobiliario cargado, del promedio de los locales del mismo tipo o de la tabla de referencia.</p>
   <h3>Sin señal</h3>
   <p>Si no hay conexión, la ficha queda guardada en el celular y aparece el ícono de nube arriba. Cuando vuelva la señal, tocalo para enviarla. No hace falta volver a cargarla.</p>
   <h3>Preguntas frecuentes</h3>
@@ -246,7 +246,7 @@ const chipQ=l=>{const r=rq(l.carga);return `<span class="carga ${r[1]}" title="$
 function detalleLocal(l){
   const r=rq(l.carga),it=(D.detalle||{})[l.planta+'|'+l.cod]||[];
   let h=`<div class="cajaq"><b>Carga de fuego: <span class="carga ${r[1]}" style="margin-left:0">${fq(l.carga)} kg de madera/m² · riesgo ${r[0].toLowerCase()}</span></b><div class="peq" style="margin-top:4px">Cómo se obtuvo: ${esc(l.origen||'sin dato')}</div>`;
-  if(it.length){const tot=it.filter(x=>x.origen==='Estimación de escritorio').reduce((a,x)=>a+(x.kg||0),0),fechas=[...new Set(it.map(x=>x.fecha))].join(', ');
+  if(it.length){const tot=it.filter(x=>x.origen==='Estimación').reduce((a,x)=>a+(x.kg||0),0),fechas=[...new Set(it.map(x=>x.fecha))].join(', ');
     h+=`<div class="peq" style="margin-top:6px"><b>Lo que está cargado</b> (${it.length} renglones · cargado el ${esc(fechas)})${it[0].uso?'<br>'+esc(it[0].uso):''}</div><table class="det"><tr><th>Día</th><th>Objeto</th><th class="n">Cant.</th><th class="n">kg madera</th></tr>`+
     it.map(x=>`<tr><td>${esc(x.fecha)}<div class="peq">${esc(x.origen)}</div></td><td>${esc(x.objeto)}${x.fuente?`<div class="peq">${esc(x.fuente)}</div>`:''}${x.quien?`<div class="peq">Relevó: ${esc(x.quien)}</div>`:''}${x.obs?`<div class="peq">${esc(x.obs)}</div>`:''}</td><td class="n">${fq(x.cant)}</td><td class="n">${fq(x.kg)}</td></tr>`).join('')+
     (tot?`<tr><td colspan="3"><b>Total estimado</b>${l.m2?` ÷ ${fq(l.m2)} m²`:''}</td><td class="n"><b>${fq(Math.round(tot*100)/100)}</b></td></tr>`:'')+'</table>'}
@@ -281,7 +281,7 @@ function verLocal(cod){const l=D.locales.find(x=>x.planta===S.pl&&x.cod===cod);i
   $('#vTit').textContent=`${l.cod} · ${l.planta==='PB'?'Planta baja':'Planta alta'}`;$('#vTit').dataset.cod=l.cod;
   $('#vDet').innerHTML=`<b>${esc(l.nombre||l.tipo)}</b><br>${esc(l.tipo)} · ${esc(l.servicio)} · ${esc(l.sector)} · ${l.m2?String(l.m2).replace('.',','):'s/d'} m²${D.hechos[l.planta+'|'+l.cod]?'<br>Ficha de recorrida del '+esc(D.hechos[l.planta+'|'+l.cod]):''}${detalleLocal(l)}`;mostrar('vVer')}
 $('#vMod').onclick=()=>{const cod=$('#vTit').dataset.cod;const l=D.locales.find(x=>x.planta===S.pl&&x.cod===cod);if(!l)return;
-  const it=(D.detalle||{})[l.planta+'|'+l.cod]||[];const rec=it.filter(x=>x.origen==='Recorrida'),base=rec.length?rec:it.filter(x=>x.origen==='Estimación de escritorio');
+  const it=(D.detalle||{})[l.planta+'|'+l.cod]||[];const rec=it.filter(x=>x.origen==='Recorrida'),base=rec.length?rec:it.filter(x=>x.origen==='Estimación');
   S.modo='cargar';abrirFicha(cod);
   const cat={};D.catalogo.forEach(c=>cat[c.objeto]=c);
   base.forEach(x=>{if(!(x.cant>0))return;const n=String(x.objeto).split(' · ')[0];
