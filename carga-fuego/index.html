@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Carga de fuego HyS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,500,1,0&display=block" rel="stylesheet">
+<style>
+:root{--azul:#0D313F;--celeste:#5894A7;--verde:#2E7D32;--naranja:#E65100;--rojo:#C62828;--gris:#5f6b6d;--linea:#D6DDE0;--fondo:#F4F7F8}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:#22303a;background:var(--fondo);font-size:16px}
+.ms{font-family:"Material Symbols Outlined";font-size:22px;line-height:1;vertical-align:middle}
+header{position:sticky;top:0;z-index:5;background:var(--azul);color:#fff;padding:10px 12px;display:flex;align-items:center;gap:8px}
+header h1{font-size:17px;margin:0;flex:1;font-weight:700}
+header button{background:transparent;border:0;color:#fff;padding:6px;border-radius:8px}
+main{max-width:720px;margin:0 auto;padding:12px 12px 90px}
+.tarjeta{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:12px;margin:10px 0}
+.fila{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input,select,textarea{font:inherit;padding:10px;border:1px solid #b9c4c8;border-radius:10px;width:100%;background:#fff}
+button{font:inherit;cursor:pointer}
+.btn{background:#fff;border:1px solid #b9c4c8;border-radius:10px;padding:10px 14px;display:inline-flex;align-items:center;gap:6px}
+.pri{background:var(--azul);color:#fff;border-color:var(--azul)}
+.ok{background:var(--verde);color:#fff;border-color:var(--verde)}
+.chip{border:1px solid #b9c4c8;border-radius:99px;padding:6px 12px;background:#fff;font-size:14px}
+.chip.on{background:var(--azul);color:#fff;border-color:var(--azul)}
+.loc{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:1px solid var(--linea)}
+.loc:last-child{border-bottom:0}
+.cod{font-weight:800;min-width:64px}
+.tag{font-size:12px;border-radius:6px;padding:2px 7px;color:#fff;white-space:nowrap}
+.t-mod{background:var(--naranja)}.t-crit{background:var(--rojo)}.t-no{background:#8A949C}.t-ok{background:var(--verde)}
+.peq{font-size:13px;color:var(--gris)}
+.obj{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--linea)}
+.cnt{display:flex;align-items:center;gap:6px}
+.cnt button{width:42px;height:42px;border-radius:10px;border:1px solid #b9c4c8;background:#fff;font-size:22px}
+.cnt input{width:64px;text-align:center;padding:8px}
+.fotos{display:flex;gap:8px;flex-wrap:wrap}
+.fotos .f{position:relative;width:86px;height:86px;border-radius:10px;overflow:hidden;border:1px solid var(--linea)}
+.fotos img{width:100%;height:100%;object-fit:cover}
+.fotos .x{position:absolute;top:2px;right:2px;background:#000a;color:#fff;border:0;border-radius:99px;width:26px;height:26px}
+.barra{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--linea);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;z-index:6}
+.aviso{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:var(--azul);color:#fff;padding:10px 16px;border-radius:12px;max-width:92%;z-index:9;box-shadow:0 4px 18px #0004}
+h2{font-size:17px;margin:4px 0 8px;color:var(--azul)}
+h3{font-size:15px;margin:14px 0 6px;color:var(--celeste)}
+dialog{border:0;border-radius:16px;max-width:640px;width:94%;padding:16px}
+dialog::backdrop{background:#0006}
+footer{text-align:center;padding:16px 8px 100px;color:var(--gris);font-size:12px}
+footer img{width:260px;max-width:80%;display:block;margin:8px auto}
+.oculto{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <button id="bVolver" class="oculto" aria-label="Volver a la lista"><span class="ms">arrow_back</span></button>
+  <h1 id="titulo">Carga de fuego HyS</h1>
+  <button id="bPend" class="oculto" aria-label="Fichas sin enviar"><span class="ms">cloud_upload</span><span id="nPend"></span></button>
+  <button id="bAyuda" aria-label="Ayuda"><span class="ms">help</span></button>
+  <button id="bConex" aria-label="Conexión"><span class="ms">settings</span></button>
+</header>
+
+<main>
+  <!-- LISTA -->
+  <section id="vLista">
+    <div class="tarjeta">
+      <div class="fila" style="margin-bottom:8px">
+        <button class="chip on" data-pl="PB">Planta baja</button>
+        <button class="chip" data-pl="PA">Planta alta</button>
+      </div>
+      <div class="fila" style="margin-bottom:8px">
+        <button class="chip on" data-f="rel">A relevar</button>
+        <button class="chip" data-f="pend">Pendientes</button>
+        <button class="chip" data-f="todos">Todos los locales</button>
+      </div>
+      <input id="busca" type="search" placeholder="Buscar por número (L117), servicio o tipo" autocomplete="off">
+      <p id="resumen" class="peq" style="margin:8px 0 0"></p>
+    </div>
+    <div class="tarjeta" id="lista" style="padding:0 12px"></div>
+  </section>
+
+  <!-- FICHA -->
+  <section id="vFicha" class="oculto">
+    <div class="tarjeta">
+      <h2 id="fTit"></h2>
+      <div id="fDatos" class="peq"></div>
+    </div>
+    <div class="tarjeta">
+      <h3>¿El local coincide con el plano?</h3>
+      <div class="fila">
+        <button class="chip" data-co="Sí">Sí</button>
+        <button class="chip" data-co="No">No (explicar en observaciones)</button>
+        <label class="fila" style="gap:6px;margin-left:auto"><input type="checkbox" id="fSin" style="width:auto"> Sin acceso</label>
+      </div>
+    </div>
+    <div class="tarjeta">
+      <h3>Fotos (hasta 5)</h3>
+      <p class="peq" style="margin-top:0">Una panorámica desde la puerta y las de estanterías, muebles y depósitos.</p>
+      <div class="fotos" id="fFotos"></div>
+      <div class="fila" style="margin-top:8px">
+        <label class="btn"><span class="ms">photo_camera</span>Sacar foto<input id="inCam" type="file" accept="image/*" capture="environment" class="oculto"></label>
+        <label class="btn"><span class="ms">photo_library</span>Subir del celular<input id="inGal" type="file" accept="image/*" multiple class="oculto"></label>
+      </div>
+    </div>
+    <div class="tarjeta">
+      <h3>Qué hay en el local</h3>
+      <p class="peq" style="margin-top:0">Contar, no pesar. Papel, cartón y biblioratos en <b>resmas A4 equivalentes</b>; plásticos en hojas en <b>resmas de láminas plásticas</b>. Los muebles de chapa no arden: se cuenta lo que tienen adentro.</p>
+      <div id="fObjs"></div>
+      <h3>Otros objetos</h3>
+      <div id="fOtros"></div>
+      <button class="btn" id="bOtro" style="margin-top:8px"><span class="ms">add</span>Agregar otro objeto</button>
+    </div>
+    <div class="tarjeta">
+      <h3>Relevaron</h3>
+      <div class="fila" id="fQuien"></div>
+      <input id="fQuienOtro" placeholder="Otra persona (nombre y apellido)" style="margin-top:8px">
+      <h3>Observaciones</h3>
+      <textarea id="fObs" rows="3" placeholder="Líquidos inflamables (litros y dónde), sin acceso, cambios de uso, riesgos vistos…"></textarea>
+    </div>
+  </section>
+</main>
+
+<div class="barra oculto" id="barraFicha">
+  <button class="btn" id="bCancelar"><span class="ms">close</span>Cancelar</button>
+  <button class="btn ok" id="bGuardar"><span class="ms">save</span>Guardar ficha</button>
+</div>
+
+<footer>
+  <div>Servicio de Higiene y Seguridad Laboral · HZT / HMH</div>
+  <img id="logo" alt="Hospitales más seguros para las personas">
+  <div>Marco: Ley 19.587; Dto. 351/79, cap. 18 y Anexo VII; Res. SRT 905/2015.</div>
+</footer>
+
+<dialog id="dAyuda">
+  <div class="fila"><h2 style="flex:1">Ayuda</h2><button class="btn" data-cerrar>Cerrar</button></div>
+  <h3>Para qué sirve</h3>
+  <p>Para relevar la carga de fuego del HMH en los <b>locales modelo</b> (naranja) y en los <b>locales críticos</b> (rojo). Con lo que se carga acá, la planilla calcula sola la carga de cada tipo de local y de cada sector de incendio.</p>
+  <h3>Cómo se usa</h3>
+  <ol>
+    <li>Elegí la planta. La lista muestra los locales a relevar; los que ya tienen ficha aparecen con el tilde verde.</li>
+    <li>Tocá el local (o buscalo por número, por ejemplo L117). El número es el del plano impreso.</li>
+    <li>Marcá si coincide con el plano, sacá o subí hasta 5 fotos y cargá la cantidad de cada objeto con − / +.</li>
+    <li>Si hay algo que no está en la lista, tocá «Agregar otro objeto», describilo y poné los kilos estimados.</li>
+    <li>Tildá quiénes relevaron y tocá «Guardar ficha».</li>
+  </ol>
+  <h3>Sin señal</h3>
+  <p>Si no hay conexión, la ficha queda guardada en el celular y aparece el ícono de nube arriba. Cuando vuelva la señal, tocalo para enviarla. No hace falta volver a cargarla.</p>
+  <h3>Preguntas frecuentes</h3>
+  <p><b>¿Y si el local está cerrado?</b> Tildá «Sin acceso», anotá el motivo y guardá. Se coordina otro día o se elige otro local modelo.</p>
+  <p><b>¿Y si el local modelo está vacío o en obra?</b> No sirve como modelo: anotalo en observaciones y avisá a HyS.</p>
+  <p><b>¿Cuento lo que está guardado?</b> Sí, todo lo que hay en el local en ese momento, en uso o guardado.</p>
+  <p><b>¿Cuento cables, enchufes o luminarias?</b> No.</p>
+  <p><b>¿Cómo cuento una estantería llena?</b> En resmas equivalentes: cuántas resmas A4 ocuparían ese volumen. Sacá foto.</p>
+  <p><b>¿Y los residuos?</b> Contá los contenedores llenos y anotá la hora en observaciones.</p>
+  <p><b>¿Encontré algo peligroso?</b> Foto, observaciones y aviso a HyS ese mismo día.</p>
+  <p><b>¿Hay que medir el local?</b> No: los m² ya están cargados.</p>
+  <p><b>¿Me equivoqué en una ficha ya guardada?</b> Volvé a cargar el local con los datos correctos y anotá «reemplaza la ficha anterior» en observaciones. HyS borra la anterior en la planilla.</p>
+  <p class="peq">Instructivo completo: <a href="https://docs.google.com/document/d/1bYzfLMPgKNR-dKGmXWnTMZQYKNh_ozwKOShdP-rsxxk/edit" target="_blank">Instructivo · Relevamiento de carga de fuego · HMH</a>. Esta herramienta complementa y no reemplaza al Servicio de HyS.</p>
+</dialog>
+
+<dialog id="dConex">
+  <div class="fila"><h2 style="flex:1">Conexión con la planilla</h2><button class="btn" data-cerrar>Cerrar</button></div>
+  <p class="peq">La configura HyS una sola vez en cada celular. Si te pasaron un enlace con la conexión incluida, no hace falta tocar nada.</p>
+  <label>Dirección de la aplicación web<input id="cUrl" placeholder="https://script.google.com/macros/s/…/exec"></label>
+  <label style="display:block;margin-top:8px">Clave<input id="cClave"></label>
+  <div class="fila" style="margin-top:12px"><button class="btn pri" id="cGuardar">Guardar y probar</button><button class="btn" id="cLink">Copiar enlace para otro celular</button></div>
+  <p id="cMsg" class="peq"></p>
+</dialog>
+
+<script>
+const LOGO='data:image/png;base64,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';
+const PERSONAS=['Melani Marquez','Macarena Schischke','Belén Pellegrini'];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LS={get:(k,d)=>{try{const v=localStorage.getItem('cfhys-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem('cfhys-'+k,JSON.stringify(v))}catch(e){}}};
+$('#logo').src=LOGO;
+let D={locales:[],catalogo:[],hechos:{}},S={pl:LS.get('pl','PB'),f:'rel',q:''},F=null;
+let aT=null;const aviso=t=>{let a=$('.aviso');if(!a){a=document.createElement('div');a.className='aviso';document.body.appendChild(a)}a.textContent=t;a.classList.remove('oculto');clearTimeout(aT);aT=setTimeout(()=>a.classList.add('oculto'),4200)};
+
+/* ---------- conexión ---------- */
+(function leerParams(){const u=new URLSearchParams(location.search);if(u.get('url')&&u.get('clave')){LS.set('conex',{url:u.get('url'),clave:u.get('clave')});history.replaceState(null,'',location.pathname)}})();
+const conex=()=>LS.get('conex',null);
+async function api(p){const c=conex();if(!c)throw new Error('Falta configurar la conexión (engranaje de arriba).');
+  const r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...p,clave:c.clave})});
+  const j=await r.json();if(!j.ok)throw new Error(j.error||'Error de la planilla');return j}
+
+/* ---------- datos ---------- */
+async function cargarDatos(){
+  const cache=LS.get('datos',null);if(cache){D=cache;pintarLista()}
+  try{const j=await api({accion:'cargar'});D=j.datos;LS.set('datos',D);pintarLista()}
+  catch(e){if(!cache){$('#lista').innerHTML=`<p style="padding:12px">${esc(e.message)}</p>`}else aviso('Sin conexión: se muestran los datos guardados en el celular.')}
+}
+const hecho=l=>D.hechos[l.planta+'|'+l.cod]||pend().some(p=>p.planta===l.planta&&p.cod===l.cod)&&'sin enviar';
+function pintarLista(){
+  $$('[data-pl]').forEach(b=>b.classList.toggle('on',b.dataset.pl===S.pl));$$('[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===S.f));
+  const q=S.q.trim().toUpperCase();
+  const base=D.locales.filter(l=>l.planta===S.pl);
+  let ls=base.filter(l=>S.f==='todos'||l.relevar!=='No');
+  if(S.f==='pend')ls=ls.filter(l=>!hecho(l));
+  if(q)ls=base.filter(l=>(l.cod+' '+l.servicio+' '+l.tipo+' '+l.nombre+' '+l.dwg).toUpperCase().includes(q));
+  ls.sort((a,b)=>a.cod.localeCompare(b.cod));
+  const rel=base.filter(l=>l.relevar!=='No'),hechos=rel.filter(hecho).length;
+  $('#resumen').textContent=`${S.pl==='PB'?'Planta baja':'Planta alta'}: ${hechos} de ${rel.length} locales a relevar ya tienen ficha.`;
+  $('#lista').innerHTML=ls.length?ls.map(l=>{const h=hecho(l),t=l.relevar==='Modelo'?'<span class="tag t-mod">Modelo</span>':l.relevar.startsWith('Crítico')?'<span class="tag t-crit">Crítico</span>':'<span class="tag t-no">No se releva</span>';
+    return `<div class="loc" data-cod="${esc(l.cod)}" role="button" tabindex="0"><span class="cod">${esc(l.cod)}</span><div style="flex:1"><div>${esc(l.tipo)}</div><div class="peq">${esc(l.servicio)} · ${esc(l.sector)} · ${l.m2?String(l.m2).replace('.',','):'s/d'} m²</div></div>${h?`<span class="tag t-ok">✓ ${esc(h)}</span>`:t}</div>`}).join(''):'<p style="padding:12px">No hay locales con ese filtro.</p>';
+}
+$$('[data-pl]').forEach(b=>b.onclick=()=>{S.pl=b.dataset.pl;LS.set('pl',S.pl);pintarLista()});
+$$('[data-f]').forEach(b=>b.onclick=()=>{S.f=b.dataset.f;pintarLista()});
+$('#busca').oninput=e=>{S.q=e.target.value;pintarLista()};
+$('#lista').onclick=e=>{const d=e.target.closest('[data-cod]');if(d)abrirFicha(d.dataset.cod)};
+
+/* ---------- ficha ---------- */
+function abrirFicha(cod){
+  const l=D.locales.find(x=>x.planta===S.pl&&x.cod===cod);if(!l)return;
+  F={id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),planta:l.planta,cod:l.cod,tipo:l.tipo,coincide:'',sinAcceso:false,fotos:[],cant:{},otros:[],quien:LS.get('quien',[]),obs:''};
+  $('#fTit').textContent=`${l.cod} · ${l.planta==='PB'?'Planta baja':'Planta alta'}`;
+  $('#fDatos').innerHTML=`<b>${esc(l.tipo)}</b>${l.relevar!=='No'?` · <span class="tag ${l.relevar==='Modelo'?'t-mod':'t-crit'}">${esc(l.relevar==='Modelo'?'Local modelo':'Local crítico')}</span>`:''}<br>${esc(l.servicio)} · ${esc(l.sector)} · ${l.m2?String(l.m2).replace('.',','):'s/d'} m²${l.nombre||l.dwg?'<br>En el plano: '+esc(l.nombre||l.dwg):''}${D.hechos[l.planta+'|'+l.cod]?'<br><b>Este local ya tiene una ficha del '+esc(D.hechos[l.planta+'|'+l.cod])+'.</b> Si cargás otra, anotá en observaciones si la reemplaza.':''}`;
+  $('#fObjs').innerHTML=D.catalogo.filter(c=>!/^Otro/i.test(c.objeto)).map((c,i)=>`<div class="obj"><div>${esc(c.objeto)}${c.como?`<div class="peq">${esc(c.como)}</div>`:''}</div><div class="cnt"><button data-m="${i}" aria-label="Uno menos">−</button><input data-c="${i}" inputmode="decimal" value="" placeholder="0" aria-label="Cantidad de ${esc(c.objeto)}"><button data-p="${i}" aria-label="Uno más">+</button></div></div>`).join('');
+  $('#fOtros').innerHTML='';$('#fObs').value='';$('#fSin').checked=false;$('#fQuienOtro').value='';
+  $('#fQuien').innerHTML=PERSONAS.map(p=>`<label class="chip ${F.quien.includes(p)?'on':''}"><input type="checkbox" value="${esc(p)}" ${F.quien.includes(p)?'checked':''} style="display:none">${esc(p)}</label>`).join('');
+  $$('[data-co]').forEach(b=>b.classList.remove('on'));pintarFotos();
+  $('#vLista').classList.add('oculto');$('#vFicha').classList.remove('oculto');$('#barraFicha').classList.remove('oculto');$('#bVolver').classList.remove('oculto');window.scrollTo(0,0);
+}
+function cerrarFicha(){F=null;$('#vFicha').classList.add('oculto');$('#vLista').classList.remove('oculto');$('#barraFicha').classList.add('oculto');$('#bVolver').classList.add('oculto');pintarLista()}
+$('#bVolver').onclick=$('#bCancelar').onclick=()=>{if(F&&(F.fotos.length||Object.values(F.cant).some(v=>+v))&&!confirm('¿Salir sin guardar esta ficha?'))return;cerrarFicha()};
+const objs=()=>D.catalogo.filter(c=>!/^Otro/i.test(c.objeto));
+$('#fObjs').onclick=e=>{const m=e.target.dataset.m,p=e.target.dataset.p;const i=m??p;if(i==null)return;const inp=$(`[data-c="${i}"]`);let v=parseFloat(String(inp.value).replace(',','.'))||0;v=Math.max(0,v+(p!=null?1:-1));inp.value=v||'';F.cant[objs()[i].objeto]=v};
+$('#fObjs').oninput=e=>{const i=e.target.dataset.c;if(i==null)return;F.cant[objs()[i].objeto]=parseFloat(String(e.target.value).replace(',','.'))||0};
+$$('[data-co]').forEach(b=>b.onclick=()=>{F.coincide=b.dataset.co;$$('[data-co]').forEach(x=>x.classList.toggle('on',x===b))});
+$('#fQuien').onchange=e=>{const c=e.target;c.parentElement.classList.toggle('on',c.checked);F.quien=$$('#fQuien input:checked').map(x=>x.value);LS.set('quien',F.quien)};
+$('#bOtro').onclick=()=>{const d=document.createElement('div');d.className='obj';d.innerHTML=`<div><input placeholder="Qué es (por ejemplo, colchoneta de goma espuma)" data-od><input placeholder="Kilos estimados por unidad" inputmode="decimal" data-ok style="margin-top:6px"></div><div class="cnt"><input data-oc inputmode="decimal" placeholder="Cant."></div>`;$('#fOtros').appendChild(d);d.querySelector('[data-od]').focus()};
+
+/* ---------- fotos ---------- */
+function pintarFotos(){$('#fFotos').innerHTML=F.fotos.map((f,i)=>`<div class="f"><img src="${f.prev}" alt="Foto ${i+1}"><button class="x" data-x="${i}" aria-label="Quitar foto ${i+1}">×</button></div>`).join('')||'<span class="peq">Sin fotos todavía.</span>'}
+$('#fFotos').onclick=e=>{const i=e.target.dataset.x;if(i!=null){F.fotos.splice(+i,1);pintarFotos()}};
+async function achicar(file){const img=await new Promise((ok,mal)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=mal;i.src=URL.createObjectURL(file)});const M=1600,k=Math.min(1,M/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.75)}
+async function sumarFotos(files){for(const f of files){if(F.fotos.length>=5){aviso('Hasta 5 fotos por local.');break}try{const d=await achicar(f);F.fotos.push({prev:d})}catch(e){aviso('No se pudo leer una foto.')}}pintarFotos()}
+$('#inCam').onchange=e=>{sumarFotos([...e.target.files]);e.target.value=''};
+$('#inGal').onchange=e=>{sumarFotos([...e.target.files]);e.target.value=''};
+
+/* ---------- guardar (con cola sin conexión) ---------- */
+/* cola de fichas sin enviar: IndexedDB (las fotos no entran en localStorage) */
+let PEND=[];
+const idb=()=>new Promise((ok,mal)=>{const r=indexedDB.open('cfhys',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>mal(r.error)});
+async function idbSet(k,v){const db=await idb();return new Promise((ok,mal)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=ok;t.onerror=()=>mal(t.error)})}
+async function idbGet(k){const db=await idb();return new Promise((ok,mal)=>{const t=db.transaction('kv');const r=t.objectStore('kv').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>mal(r.error)})}
+const pend=()=>PEND;
+const guardarPend=async()=>{try{await idbSet('pend',PEND)}catch(e){aviso('No se pudo guardar en el celular: enviá la ficha antes de seguir.')}};
+function pintarPend(){const n=pend().length;$('#bPend').classList.toggle('oculto',!n);$('#nPend').textContent=n?' '+n:''}
+function armarFicha(){
+  const items=Object.entries(F.cant).filter(([,v])=>+v>0).map(([objeto,cantidad])=>({objeto,cantidad}));
+  $$('#fOtros .obj').forEach(d=>{const desc=d.querySelector('[data-od]').value.trim(),kg=d.querySelector('[data-ok]').value.trim(),c=d.querySelector('[data-oc]').value.trim();if(desc&&+String(c).replace(',','.')>0)items.push({objeto:'Otro (describir y estimar kg)',desc,kg:kg?String(kg).replace(',','.'):'',cantidad:String(c).replace(',','.')})});
+  const quien=[...F.quien];const otro=$('#fQuienOtro').value.trim();if(otro)quien.push(otro);
+  return {id:F.id,planta:F.planta,cod:F.cod,tipo:F.tipo,coincide:F.coincide||'s/d',sinAcceso:$('#fSin').checked,relevaron:quien.join(', '),obs:$('#fObs').value.trim(),items,fotosData:F.fotos.map(f=>f.prev)};
+}
+$('#bGuardar').onclick=async()=>{
+  const fi=armarFicha();
+  if(!fi.relevaron){aviso('Tildá quiénes relevaron.');return}
+  if(!fi.sinAcceso&&!fi.fotosData.length){aviso('Falta al menos una foto (o tildá «Sin acceso»).');return}
+  if(!fi.sinAcceso&&!fi.items.length&&!confirm('No cargaste ningún objeto. ¿El local está vacío?'))return;
+  if(!fi.coincide||fi.coincide==='s/d'){if(!confirm('No marcaste si el local coincide con el plano. ¿Guardar igual?'))return}
+  PEND.push(fi);await guardarPend();pintarPend();cerrarFicha();aviso('Ficha guardada en el celular. Enviando…');enviarPendientes();
+};
+let enviando=false;
+async function enviarPendientes(){
+  if(enviando)return;enviando=true;
+  try{const q=PEND;
+    while(q.length){const fi=q[0];const fotos=fi.fotos||[];
+      for(let i=fotos.length;i<fi.fotosData.length;i++){const j=await api({accion:'foto',nombre:`${fi.planta} ${fi.cod} foto ${i+1} ${fi.id}.jpg`,tipo:'image/jpeg',base64:fi.fotosData[i].split(',')[1]});fotos.push(j.foto);fi.fotos=fotos;await guardarPend()}
+      const {fotosData,...ficha}=fi;await api({accion:'guardar',ficha});
+      D.hechos[fi.planta+'|'+fi.cod]=new Date().toLocaleDateString('es-AR');LS.set('datos',D);
+      q.shift();await guardarPend();pintarPend()}
+    aviso('Listo: las fichas llegaron a la planilla.');pintarLista()}
+  catch(e){aviso('No se pudo enviar ('+e.message+'). Quedó guardada en el celular: tocá la nube cuando haya señal.')}
+  finally{enviando=false;pintarPend()}
+}
+$('#bPend').onclick=enviarPendientes;
+
+/* ---------- diálogos ---------- */
+$$('dialog [data-cerrar]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('#bAyuda').onclick=()=>$('#dAyuda').showModal();
+$('#bConex').onclick=()=>{const c=conex()||{};$('#cUrl').value=c.url||'';$('#cClave').value=c.clave||'';$('#cMsg').textContent='';$('#dConex').showModal()};
+$('#cGuardar').onclick=async()=>{LS.set('conex',{url:$('#cUrl').value.trim(),clave:$('#cClave').value.trim()});$('#cMsg').textContent='Probando…';try{await api({accion:'ping'});$('#cMsg').textContent='Conectado a la planilla.';cargarDatos()}catch(e){$('#cMsg').textContent='No se pudo conectar: '+e.message}};
+$('#cLink').onclick=async()=>{const c=conex();if(!c){$('#cMsg').textContent='Primero guardá la conexión.';return}const u=location.origin+location.pathname+'?url='+encodeURIComponent(c.url)+'&clave='+encodeURIComponent(c.clave);try{await navigator.clipboard.writeText(u);$('#cMsg').textContent='Enlace copiado. Mandalo por mail a quien tenga que relevar.'}catch(e){$('#cMsg').textContent=u}};
+
+/* ---------- arranque ---------- */
+(async()=>{try{PEND=(await idbGet('pend'))||[]}catch(e){PEND=[]}pintarPend();
+if(!conex()){$('#lista').innerHTML='<p style="padding:12px">Falta la conexión con la planilla. Abrí el enlace que te pasó HyS o tocá el engranaje de arriba.</p>'}else{cargarDatos();if(pend().length)enviarPendientes()}})();
+window.addEventListener('online',()=>{if(pend().length)enviarPendientes()});
+</script>
+</body>
+</html>

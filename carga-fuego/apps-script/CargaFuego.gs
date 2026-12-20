@@ -1,0 +1,243 @@
+/**
+ * CARGA DE FUEGO · Sistema HyS
+ * Servicio de Higiene y Seguridad Laboral · HZT / HMH
+ *
+ * Script de la planilla «CARGA DE FUEGO · Sistema HyS».
+ * Lo usa la herramienta del celular «Carga de fuego HyS» para leer los locales y el catálogo,
+ * guardar las fichas de relevamiento (con hasta 5 fotos por local) y recalcular los resultados.
+ *
+ * Marco: Ley 19.587; Dto. 351/79, cap. 18 y Anexo VII (carga de fuego); Res. SRT 905/2015.
+ * Fórmula: Qf = Σ (kg × poder calorífico) / (m² × 4400), en kg de madera equivalente por m².
+ *
+ * Instalación (una sola vez):
+ *  1. Abrir la planilla › Extensiones › Apps Script, pegar este archivo completo y guardar.
+ *  2. Ejecutar la función configurarClave (menú de arriba) y copiar la clave que aparece en el registro.
+ *  3. Implementar › Nueva implementación › Aplicación web · Ejecutar como: yo · Acceso: cualquier persona.
+ *  4. Copiar la URL de la aplicación web y pegarla, con la clave, en «Conexión» de la herramienta.
+ */
+
+const CARPETA_FOTOS = '1_B3jMsbir97XAUuMVS_Epq3CrD_HniF5'; // Drive › PLAN DE INCENDIO… › CARGA DE FUEGO · fotos de relevamiento
+const KCAL_MADERA = 4400;
+const TZ = 'America/Argentina/Buenos_Aires';
+
+/* ---------------- menú de la planilla ---------------- */
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Carga de fuego')
+    .addItem('Recalcular tipos y sectores', 'recalcular')
+    .addItem('Ayuda', 'mostrarAyuda')
+    .addToUi();
+}
+function mostrarAyuda() {
+  SpreadsheetApp.getActive().getSheetByName('AYUDA').activate();
+}
+
+/* ---------------- web ---------------- */
+function doGet(e) { return responder((e && e.parameter) || {}); }
+function doPost(e) {
+  let p = {};
+  try { p = JSON.parse(e.postData.contents); } catch (err) { p = (e && e.parameter) || {}; }
+  return responder(p);
+}
+function responder(p) {
+  try {
+    if (p.accion === 'ping' && !p.clave) return salida({ ok: true, servicio: 'Carga de fuego HyS' });
+    if (!claveOk(p.clave)) return salida({ ok: false, error: 'Clave incorrecta' });
+    switch (p.accion) {
+      case 'ping': return salida({ ok: true });
+      case 'cargar': return salida({ ok: true, datos: cargar() });
+      case 'foto': return salida({ ok: true, foto: guardarFoto(p) });
+      case 'guardar': return salida({ ok: true, resultado: guardarFicha(p.ficha) });
+      case 'recalcular': return salida({ ok: true, resultado: recalcular() });
+    }
+    return salida({ ok: false, error: 'Acción desconocida' });
+  } catch (err) {
+    return salida({ ok: false, error: String((err && err.message) || err) });
+  }
+}
+function salida(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ---------------- clave ---------------- */
+function configurarClave() {
+  const clave = Utilities.getUuid().replace(/-/g, '').slice(0, 16);
+  PropertiesService.getScriptProperties().setProperty('CLAVE', clave);
+  Logger.log('Clave de acceso (copiala en la herramienta, en «Conexión»): ' + clave);
+}
+function claveOk(c) {
+  const k = PropertiesService.getScriptProperties().getProperty('CLAVE');
+  return !!k && c === k;
+}
+
+/* ---------------- utilidades de hojas ---------------- */
+function hoja(nombre) {
+  const h = SpreadsheetApp.getActive().getSheetByName(nombre);
+  if (!h) throw new Error('Falta la hoja ' + nombre);
+  return h;
+}
+function norm(s) {
+  return String(s || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+}
+/** Devuelve {enc, filas, col(nombre)} buscando las columnas por el texto del encabezado. */
+function tabla(nombre) {
+  const h = hoja(nombre);
+  const v = h.getDataRange().getValues();
+  const enc = (v[0] || []).map(norm);
+  const col = (txt) => { const t = norm(txt); const i = enc.findIndex(x => x.indexOf(t) === 0); return i; };
+  return { h, enc, filas: v.slice(1), col };
+}
+function num(x) {
+  if (typeof x === 'number') return x;
+  const s = String(x || '').replace(/\./g, '').replace(',', '.');
+  const n = parseFloat(s);
+  return isNaN(n) ? null : n;
+}
+
+/* ---------------- cargar datos para la herramienta ---------------- */
+function cargar() {
+  const L = tabla('LOCALES');
+  const cP = 0, cC = L.col('CODIGO'), cM = L.col('M2'), cS = L.col('SECTOR'), cSv = L.col('SERVICIO'),
+    cN = L.col('NOMBRE EN EL PLANO'), cD = L.col('ROTULO'), cT = L.col('TIPO'), cR = L.col('RELEVAR (MODELO');
+  const locales = L.filas.filter(r => r[cC]).map(r => ({
+    planta: String(r[cP]), cod: String(r[cC]), m2: num(r[cM]), sector: String(r[cS] || 's/d'),
+    servicio: String(r[cSv] || 's/d'), nombre: String(r[cN] || ''), dwg: String(r[cD] || ''),
+    tipo: String(r[cT] || 's/d'), relevar: cR >= 0 ? String(r[cR] || 'No') : 'No'
+  }));
+  const K = tabla('CATALOGO');
+  const catalogo = K.filas.filter(r => r[0]).map(r => ({
+    objeto: String(r[0]), material: String(r[1] || ''), kg: num(r[2]), pci: num(r[3]), como: String(r[4] || '')
+  }));
+  const F = SpreadsheetApp.getActive().getSheetByName('FICHAS');
+  const hechos = {};
+  if (F && F.getLastRow() > 1) {
+    F.getRange(2, 1, F.getLastRow() - 1, 4).getValues().forEach(r => { if (r[2]) hechos[r[1] + '|' + r[2]] = Utilities.formatDate(new Date(r[0]), TZ, 'dd/MM/yyyy'); });
+  }
+  return { locales, catalogo, hechos };
+}
+
+/* ---------------- fotos ---------------- */
+function guardarFoto(p) {
+  const carpeta = DriveApp.getFolderById(CARPETA_FOTOS);
+  const nombre = String(p.nombre || 'foto.jpg').replace(/[^\wáéíóúñÁÉÍÓÚÑ .-]/g, '');
+  const blob = Utilities.newBlob(Utilities.base64Decode(p.base64), p.tipo || 'image/jpeg', nombre);
+  const f = carpeta.createFile(blob);
+  return { id: f.getId(), url: f.getUrl(), nombre };
+}
+
+/* ---------------- ficha ---------------- */
+function hojaFichas() {
+  const ss = SpreadsheetApp.getActive();
+  let F = ss.getSheetByName('FICHAS');
+  if (!F) {
+    F = ss.insertSheet('FICHAS', ss.getSheets().length);
+    F.appendRow(['FECHA', 'PLANTA', 'CODIGO DEL LOCAL', 'TIPO', 'COINCIDE CON EL PLANO', 'SIN ACCESO', 'FOTOS', 'RELEVARON', 'CARGA DEL LOCAL (KG MADERA/M2)', 'DATOS COMPLETOS', 'OBSERVACIONES', 'ID']);
+    F.setFrozenRows(1);
+  }
+  return F;
+}
+function guardarFicha(fi) {
+  if (!fi || !fi.cod || !fi.planta) throw new Error('Falta la planta o el número de local');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const ahora = new Date();
+    const F = hojaFichas();
+    // si la misma ficha ya llegó (reintento sin conexión), no se duplica
+    if (fi.id && F.getLastRow() > 1) {
+      const ids = F.getRange(2, 12, F.getLastRow() - 1, 1).getValues().map(r => r[0]);
+      if (ids.indexOf(fi.id) >= 0) return { repetida: true };
+    }
+    const cat = {}; cargar().catalogo.forEach(c => cat[c.objeto] = c);
+    const M = hoja('MUESTRAS');
+    let kcal = 0, completo = true;
+    const filas = [];
+    (fi.items || []).forEach(it => {
+      const cant = num(it.cantidad); if (!cant) return;
+      const c = cat[it.objeto] || {};
+      const kgU = it.kg != null && it.kg !== '' ? num(it.kg) : c.kg;
+      const kg = kgU != null ? cant * kgU : null;
+      const pci = c.pci != null ? c.pci : (it.pci != null ? num(it.pci) : null);
+      const kc = kg != null && pci != null ? kg * pci : null;
+      if (kc == null && !(c.kg === 0)) completo = false;
+      if (kc != null) kcal += kc;
+      filas.push([ahora, fi.planta, fi.cod, fi.tipo || '', it.objeto + (it.desc ? ' · ' + it.desc : ''), cant,
+        kg == null ? 's/d' : kg, kc == null ? 's/d' : kc, fi.relevaron || '', it.obs || '']);
+    });
+    if (filas.length) M.getRange(M.getLastRow() + 1, 1, filas.length, filas[0].length).setValues(filas);
+    const loc = cargar().locales.find(l => l.planta === fi.planta && l.cod === fi.cod) || {};
+    const q = loc.m2 && completo ? kcal / (loc.m2 * KCAL_MADERA) : null;
+    F.appendRow([ahora, fi.planta, fi.cod, fi.tipo || loc.tipo || '', fi.coincide || 's/d', fi.sinAcceso ? 'Sí' : 'No',
+      (fi.fotos || []).map(f => f.url).join('\n'), fi.relevaron || '', q == null ? 's/d' : Math.round(q * 100) / 100,
+      completo ? 'Sí' : 'No (falta kg o poder calorífico en el catálogo)', fi.obs || '', fi.id || '']);
+    recalcular();
+    return { carga: q, completo };
+  } finally { lock.releaseLock(); }
+}
+
+/* ---------------- recálculo por tipo y por sector ---------------- */
+function recalcular() {
+  const d = cargar();
+  const cat = {}; d.catalogo.forEach(c => cat[norm(c.objeto)] = c);
+  // carga por local relevado: se recalcula desde MUESTRAS (así toma los kg y poderes caloríficos que se completen después)
+  const M = tabla('MUESTRAS');
+  const porLocal = {};
+  M.filas.forEach(r => {
+    if (!r[2]) return;
+    const k = r[1] + '|' + r[2];
+    const obj = norm(String(r[4]).split(' · ')[0]);
+    const c = cat[obj] || {};
+    const cant = num(r[5]) || 0;
+    let kg = num(r[6]); if (kg == null && c.kg != null) kg = cant * c.kg;
+    const pci = c.pci;
+    const o = porLocal[k] || (porLocal[k] = { kcal: 0, completo: true });
+    if (kg != null && pci != null) o.kcal += kg * pci; else if (!(c.kg === 0)) o.completo = false;
+  });
+  const locs = d.locales;
+  const q = {};
+  locs.forEach(l => { const o = porLocal[l.planta + '|' + l.cod]; if (o && o.completo && l.m2) q[l.planta + '|' + l.cod] = o.kcal / (l.m2 * KCAL_MADERA); });
+  // LOCALES: carga medida
+  const L = tabla('LOCALES'); const cQ = L.col('CARGA KG/M2');
+  if (cQ >= 0) {
+    const vals = L.filas.map(r => { const v = q[r[0] + '|' + r[L.col('CODIGO')]]; return [v == null ? (porLocal[r[0] + '|' + r[L.col('CODIGO')]] ? 's/d' : '') : Math.round(v * 100) / 100]; });
+    if (vals.length) L.h.getRange(2, cQ + 1, vals.length, 1).setValues(vals);
+  }
+  // TIPOS: promedio de los locales modelo de cada tipo
+  const T = tabla('TIPOS');
+  const cMu = T.col('MUESTRAS'), cMe = T.col('CARGA MEDIDA'), cUs = T.col('CARGA QUE SE USA');
+  const porTipo = {};
+  locs.forEach(l => { const v = q[l.planta + '|' + l.cod]; if (v != null) (porTipo[l.tipo] = porTipo[l.tipo] || []).push(v); });
+  const usar = {};
+  const tv = T.filas.map(r => {
+    const a = porTipo[r[0]] || [];
+    const m = a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+    if (m != null) usar[r[0]] = m;
+    return [a.length, m == null ? 's/d' : Math.round(m * 100) / 100];
+  });
+  if (tv.length) {
+    T.h.getRange(2, cMu + 1, tv.length, 1).setValues(tv.map(x => [x[0]]));
+    T.h.getRange(2, cMe + 1, tv.length, 1).setValues(tv.map(x => [x[1]]));
+    T.h.getRange(2, cUs + 1, tv.length, 1).setValues(tv.map(x => [x[1]]));
+  }
+  // SECTORES: Σ(carga × m²) / Σ m², con la carga medida del local o, si no se relevó, la de su tipo
+  const sec = {};
+  locs.forEach(l => {
+    const k = l.planta + '|' + l.sector;
+    const s = sec[k] || (sec[k] = { planta: l.planta, sector: l.sector, m2: 0, m2c: 0, carga: 0, n: 0, sd: 0 });
+    s.n++; if (l.tipo === 's/d') s.sd++;
+    if (!l.m2) return;
+    s.m2 += l.m2;
+    const v = q[l.planta + '|' + l.cod] != null ? q[l.planta + '|' + l.cod] : usar[l.tipo];
+    if (v != null) { s.carga += v * l.m2; s.m2c += l.m2; }
+  });
+  const S = hoja('SECTORES');
+  const filas = Object.keys(sec).sort().map(k => {
+    const s = sec[k];
+    const qs = s.m2c ? s.carga / s.m2 : null;
+    const cob = s.m2 ? Math.round(100 * s.m2c / s.m2) : 0;
+    const riesgo = qs == null ? 's/d' : qs <= 15 ? 'Bajo' : qs <= 60 ? 'Medio' : 'Alto';
+    return [s.planta, s.sector, Math.round(s.m2 * 100) / 100, s.n, s.sd, qs == null ? 's/d' : Math.round(qs * 100) / 100, riesgo,
+      cob < 100 ? 'Parcial: hay datos para el ' + cob + ' % de la superficie' : 'Completo'];
+  });
+  if (S.getLastRow() > 1) S.getRange(2, 1, S.getLastRow() - 1, 8).clearContent();
+  if (filas.length) S.getRange(2, 1, filas.length, 8).setValues(filas);
+  return { sectores: filas.length };
+}
