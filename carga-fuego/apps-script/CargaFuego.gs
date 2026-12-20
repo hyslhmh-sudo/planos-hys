@@ -537,7 +537,7 @@ function armarAnexo() {
   ].forEach(x => { const p = parr(x[0] + ': ' + x[1]); p.editAsText().setBold(0, x[0].length, true); });
 
   titulo('3. Carga de fuego', 1);
-  parr('La carga de fuego de cada sector es la cantidad de calor por unidad de superficie que produciría la combustión total de los materiales combustibles que contiene, expresada en kilogramos de madera equivalente: Qf = Σ (masa × poder calorífico) / (superficie × 4.400 kcal/kg). Se aplicaron tres métodos: relevamiento en el lugar, estimación con el inventario de mobiliario del HMH (Benedetti) y valores tabulados por tipo de local (Rosato); en los dos últimos los valores ya están expresados en kilogramos de madera equivalente. Se consideró el contenido habitual de cada local. En los datos de la medición los objetos se agrupan por material, con su poder calorífico típico y la masa que resulta de su equivalente en madera. La superficie de cada sector es la suma de las superficies útiles de sus locales, medidas sobre los planos conforme a obra. Para la Tabla 2.1, el hospital se encuadra por asimilación en la actividad «Residencial · Administrativo» (internación, atención y oficinas), que admite los riesgos R3 y R4; se adoptó R3 (muy combustible) porque predominan madera, papel y textiles. El potencial extintor clase B se indica solo en los sectores con líquidos inflamables (cocina, grupos electrógenos, laboratorio, farmacia). El edificio cuenta con climatización central por conductos (planos de conductos termomecánicos conforme a obra), por lo que la resistencia al fuego se determina con el cuadro 2.2.2 (ventilación mecánica), salvo en el edificio de gases medicinales.');
+  parr('La carga de fuego de cada sector es la cantidad de calor por unidad de superficie que produciría la combustión total de los materiales combustibles que contiene, expresada en kilogramos de madera equivalente: Qf = Σ (masa × poder calorífico) / (superficie × 4.400 kcal/kg). Se aplicaron tres métodos: relevamiento en el lugar, estimación con el inventario de mobiliario del HMH (Benedetti) y valores tabulados por tipo de local (Rosato); en los dos últimos los valores ya están expresados en kilogramos de madera equivalente. Se consideró el contenido habitual de cada local. La superficie de cada sector es la suma de las superficies útiles de sus locales, medidas sobre los planos conforme a obra. Para la Tabla 2.1, el hospital se encuadra por asimilación en la actividad «Residencial · Administrativo» (internación, atención y oficinas), que admite los riesgos R3 y R4; se adoptó R3 (muy combustible) porque predominan madera, papel y textiles. El potencial extintor clase B se indica solo en los sectores con líquidos inflamables (cocina, grupos electrógenos, laboratorio, farmacia). El edificio cuenta con climatización central por conductos (planos de conductos termomecánicos conforme a obra), por lo que la resistencia al fuego se determina con el cuadro 2.2.2 (ventilación mecánica), salvo en el edificio de gases medicinales.');
 
   titulo('4. Tablas del Anexo VII', 1);
   parr('Tabla 2.1 · Riesgo según la actividad predominante', { neg: true, color: AZUL, after: 2, ls: 1.15, al: izq });
@@ -591,7 +591,7 @@ function armarAnexo() {
     return Object.keys(g).map(k => g[k]).sort((a, b) => b.kg - a.kg);
   };
 
-  titulo('6. Datos de la medición', 1);
+  titulo('6. Carga de fuego por local y por sector', 1);
   ['PB', 'PA'].forEach(pl => {
     const delPl = secsX.filter(s => s.planta === pl);
     if (!delPl.length) return;
@@ -599,12 +599,13 @@ function armarAnexo() {
     delPl.forEach(s => {
       parr(nomSec(s.sector) + (desc[pl] && desc[pl][s.sector] ? ' · ' + desc[pl][s.sector] : ''), { neg: true, color: AZUL, before: 8, after: 2, ls: 1.15, al: izq });
       parr('Superficie del sector (suma de locales): ' + n2(s.m2) + ' m² · Métodos (% de la superficie): ' + s.comoCorto, { tam: 9, after: 4, al: izq, ls: 1.15 });
-      const filas = materiales(s).map(m => [m.k, m.pci ? n0(m.pci) : '—', m.pci ? n0(m.kg * KCAL_MADERA / m.pci) : '—', n0(m.kg * KCAL_MADERA), n0(m.kg)]);
-      filas.push(['Total calorías', '', '', n0(s.kg * KCAL_MADERA), '']);
-      filas.push(['Kilos de madera equivalente', '', '', '', n0(s.kg)]);
-      filas.push(['Carga de fuego (kg madera/m²)', '', '', '', n2(s.q)]);
-      filas.push(['Riesgo del sector', '', '', '', s.riesgoTxt]);
-      const t = tabla(['Material', 'Poder calorífico (kcal/kg)', 'Masa (kg)', 'Calorías (kcal)', 'Madera eq. (kg)'], filas, [196, 66, 60, 80, 70], false);
+      const filas = s.locales.filter(l => l.m2).slice().sort((a, b) => (b.carga || 0) * b.m2 - (a.carga || 0) * a.m2).map(l => [
+        l.cod, l.nombre || l.servicio || 's/d', n2(l.m2), l.carga != null ? n0(l.carga * l.m2 * KCAL_MADERA) : 's/d', l.carga != null ? n0(l.carga * l.m2) : 's/d', n2(l.carga)]);
+      filas.push(['Total calorías', '', '', n0(s.kg * KCAL_MADERA), '', '']);
+      filas.push(['Kilos de madera equivalente', '', '', '', n0(s.kg), '']);
+      filas.push(['Carga de fuego del sector (kg madera/m²)', '', '', '', '', n2(s.q)]);
+      filas.push(['Riesgo del sector', '', '', '', '', s.riesgoTxt]);
+      const t = tabla(['Local', 'Descripción', 'm²', 'Calorías (kcal)', 'Madera eq. (kg)', 'Qf (kg/m²)'], filas, [36, 190, 44, 76, 62, 64], false);
       for (let i = t.getNumRows() - 4; i < t.getNumRows(); i++) { const row = t.getRow(i); for (let c = 0; c < row.getNumCells(); c++) { row.getCell(c).setBackgroundColor(FONDO); row.getCell(c).editAsText().setBold(true).setForegroundColor(AZUL); } }
       tabla(['Sector de incendio', 'Carga de fuego (kg/m²)', 'Riesgo', 'Resistencia al fuego', 'Potencial extintor'], [[nomSec(s.sector), n2(s.q), s.riesgoTxt, s.F + (s.vent === 'Mecánica' ? ' (ventilación mecánica)' : ' (ventilación natural)'), s.potA + ' · ' + s.potB]], [110, 70, 96, 110, 86], false);
     });
