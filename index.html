@@ -299,6 +299,8 @@ dialog p,dialog li{font-size:14px}
     <div class="campo">Hoja<select id="qHoja"><option value="a3">A3 apaisada</option><option value="a4">A4 apaisada</option></select></div>
     <div class="campo">Encuadre<select id="qEncuadre"><option value="edif">Contorno del edificio</option><option value="todo">Plano completo</option><option value="circ">Solo la zona de los circuitos (recorta el plano)</option><option value="vista">Lo que se ve en pantalla</option></select></div>
   </div>
+  <div class="campo">Juntar en la misma hoja con otro archivo (por ejemplo, la otra planta del mismo circuito)<select id="qJunto"></select></div>
+  <p class="nota" id="qJuntoNota" hidden>Sale una sola hoja vertical (A3 o A4, la que elijas arriba) con este archivo arriba y el otro abajo, cada uno con su título y sus referencias. Las referencias en una segunda hoja no se usan al juntar.</p>
   <div class="dos">
     <div class="campo">Tamaño de los íconos<select id="qIco"><option value="1">Recomendado (por tipo: salida 6 mm, extintor 4 mm…)</option><option value="0.75">Más chico</option><option value="1.3">Más grande</option></select></div>
     <div class="campo">Rótulos de locales<select id="qRot"><option value="nom">Solo los que tienen nombre</option><option value="todos">Todos</option><option value="nada">Ninguno</option></select></div>
@@ -458,6 +460,7 @@ dialog p,dialog li{font-size:14px}
     <li><b>Ficha de retiro por establecimiento:</b> en un archivo de Residuos, «7. Imprimir y exportar» › «Retiro de residuos» › «Cargar la ficha de retiro». Tiene una fila por corriente (Y1, Y3, comunes…) con frecuencia, horario, responsable, medio de traslado y observaciones. Se carga <b>una sola vez por establecimiento</b> y la toman todos sus planos y archivos (por ejemplo, planta baja y alta del HSST). El responsable y el medio vienen completados por defecto: en los hospitales, Maestranza con carros; en los CAPS y otras dependencias, Mucamas con acarreo manual (se cambian en cada corriente). Hay modelos para Hospital, CAPS y Otra dependencia: «Completar con el modelo» los copia y después se ajustan; cambiar un modelo no modifica las fichas que ya existen. Si una ruta retira distinto, en su panel marcá «Excepción» y cargale sus datos. En el croquis sale el cuadro «Retiro de residuos» con las corrientes que aparecen, y las rutas no repiten los datos salvo las excepciones, marcadas en rojo. «Copiar para Sheets» o «CSV» pasan la ficha a una planilla.</li>
     <li><b>Dos corrientes por el mismo pasillo:</b> si una ruta Y1 y una Y3 (u otras de distinta corriente) van por el mismo recorrido, en pantalla y en el croquis se dibujan una al lado de la otra, cada una con su color, para que se vean las dos.</li>
     <li><b>Una sola vez por corriente:</b> «Copiar a otro archivo» y «Duplicar como…» no copian una ruta si ya hay otra con el mismo recorrido y la misma corriente (por ejemplo, Y3) en ese archivo: avisan cuántas no se copiaron. Si ya tenés rutas repetidas, en «6. Rutas» tocá «Quitar repetidas»: muestra cuáles son, deja la primera que dibujaste y borra las demás. Una ruta igual pero de otra corriente (Y1 y Y3 por el mismo pasillo) no se toca.</li>
+    <li><b>Dos archivos en una sola hoja:</b> en «Armar el croquis», «Juntar en la misma hoja con otro archivo»: elegís el otro archivo (por ejemplo, la planta alta del mismo circuito) y sale una sola hoja vertical, A3 o A4, con este archivo arriba y el otro abajo, cada uno con su título, su recorte y sus referencias. La elección queda guardada en el archivo, así la próxima vez ya aparece. Sirve para la circulación de madres (planta baja → planta alta) y para cualquier circuito que pase de una planta a otra.</li>
     <li><b>Áreas sombreadas (todos los planos):</b> en cualquier archivo de trabajo, en el panel del archivo, «Áreas sombreadas» › «Agregar área sombreada»: escribís el nombre (por ejemplo «Residencia de madres» o «Neonatología»), elegís el color y después «Pintar locales» (tocás los rótulos de los locales; otro toque los quita) o «Marcar área» (esquina por esquina, para pasillos o sectores sin rótulo). En el croquis del archivo el área sale sombreada y con su referencia en «Áreas sombreadas». En los archivos de «Circulación» siguen las cuatro zonas de siempre.</li>
     <li><b>Circulación de madres:</b> en «Traslados» está el subtema «Madres (Residencia → Neonatología)», en naranja. En el HMH hay un archivo por planta: en planta baja va de la Residencia al ascensor y en planta alta del ascensor al ingreso de Neonatología. Cada archivo muestra solo la parte del plano que hace falta : se cambia en el panel del archivo con «Volver a marcar» la zona, o se quita para ver la planta entera.</li>
     <li><b>Mapa de riesgos:</b> creá un archivo de trabajo con el tema «Mapa de riesgos» (uno por planta). En «Agregar punto» › «Mapa de riesgos (familias)» elegí la familia (físico F, químico Q, biológico B, ergonómico E, psicosocial P, eléctrico El, incendio I, mecánico o locativo M, radiaciones R) y tocá el lugar. En la ficha completá nivel (bajo, medio o alto: cambia el tamaño del círculo; el alto lleva anillo), local o servicio (si lo dejás vacío se toma el más cercano), agente o fuente, puestos expuestos y medidas existentes. En «Servicios o sectores» marcá la zona de cada servicio: en «Croquis» salen el mapa general de la planta y un mapa por servicio para pegar en la pared. «Copiar lista de riesgos para Sheets (RAR)» copia una fila por riesgo para pegar en Google Sheets.</li>
@@ -699,7 +702,7 @@ const temaPorId=id=>CAT().find(t=>t.id===id);
 const refTitulo=t=>(t&&t.ref&&t.ref.trim())||((CAT_DEF.find(x=>x.id===(t&&t.id))||{}).ref)||(t&&t.n)||'Referencias';
 const subPorId=id=>{for(const t of CAT())for(const s of t.subs||[])if(s.id===id)return{...s,tema:t};return null};
 const TEMA_VIEJO={'Residuos peligrosos (Y3)':['res','res-pel'],'Residuos patogénicos (Y1)':['res','res-pat'],'Residuos comunes':['res','res-com'],'Incendio y extintores':['inc'],'Evacuación por servicio':['evac'],'Lavadero':['lav'],'Alimentación':['alim'],'Traslados':['tras'],'Material estéril':['est'],'Zonas de circulación':['circ'],'Otro':['otro']};
-const hayLS=cs=>cs.some(c=>!esEmer(c)&&(c.cond==='limpio'||c.cond==='sucio'));
+const hayLS=cs=>cs.some(c=>!esEmer(c)&&c.cond==='limpio')&&cs.some(c=>!esEmer(c)&&c.cond==='sucio');
 const esEmer=c=>{if(!c)return false;if(/^evac/.test(c.tipo||''))return true;const k=S.capas&&S.capas[c.cap];const t=k&&temaK(k);return !!t&&(t.id==='evac'||t.id==='inc')};
 const temaK=k=>{if(!k)return null;if(k.temaId&&temaPorId(k.temaId))return temaPorId(k.temaId);const v=TEMA_VIEJO[k.tema];if(v&&temaPorId(v[0]))return temaPorId(v[0]);return CAT().find(t=>t.n===k.tema)||temaPorId('otro')||CAT()[CAT().length-1]};
 const subK=k=>{if(!k)return'';if(k.sub!=null)return k.sub;const v=TEMA_VIEJO[k.tema];return v&&v[1]||''};
@@ -2161,8 +2164,8 @@ const MM=3.78;
 function cargarImg(src){return new Promise((ok,mal)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=mal;i.src=src})}
 let croqCache=null;
 $('#dlgCroquis').addEventListener('input',()=>{croqCache=null});$('#dlgCroquis').addEventListener('change',()=>{croqCache=null});
-$('#bCroquis').onclick=()=>{croqCache=null;
-  const p=P();if(!p){aviso('Primero elegí un plano.');return}
+function prepCroquis(){
+  const p=P();if(!p)return false;
   const k=C();
   $('#qTitulo').value=(k?k.nombre:'Croquis de circuitos')+' · '+p.est.split('·').pop().trim()+' · '+p.planta;
   const oz=$('#qEncuadre').querySelector('option[value=zona]');if(k&&k.zona&&!oz)$('#qEncuadre').insertAdjacentHTML('afterbegin','<option value="zona">Zona del servicio (del archivo)</option>');if(!(k&&k.zona)&&oz)oz.remove();
@@ -2175,8 +2178,22 @@ $('#bCroquis').onclick=()=>{croqCache=null;
   $('#qQue').querySelectorAll('option[data-aq]').forEach(o=>o.remove());marcsPlano().filter(q=>q.tipo==='aqui').sort((a,b)=>(+a.n||0)-(+b.n||0)).forEach(q=>$('#qQue').insertAdjacentHTML('beforeend',`<option data-aq value="aqui:${esc(q.id)}">«Usted está aquí» · punto ${esc(q.n)}${q.nombre?' · '+esc(q.nombre):''}${q.mira==null?' (falta marcar la pared)':''}</option>`));
   {const oc=$('#qQue').querySelector('option[value=circ]');const ev=k&&(temaK(k)||{}).id==='evac',rs=k&&(temaK(k)||{}).id==='rsg';oc.textContent=ev?'Plano general de evacuación (sin «Usted está aquí»)':rs?'Mapa de riesgos general de la planta':'Croquis del archivo (circuitos y puntos)';$('#qQue').querySelectorAll('option[data-aq]').forEach(o=>{const mq=S.marc[o.value.slice(5)];if(mq)o.textContent='Cartel '+codCartel(mq)+(secDeM(mq)?' · '+(secDeM(mq).nombre||'s/d'):'')+(mq.nombre?' · '+mq.nombre:'')+(mq.mira==null?' (falta marcar la pared)':'')});$('#qQue').querySelectorAll('option[data-sec]').forEach(o=>o.remove());if(ev||rs)secsK(k).filter(x=>x.zona&&x.zona.length>2).slice().reverse().forEach(x=>oc.insertAdjacentHTML('afterend',`<option data-sec value="sec:${esc(x.id)}">${rs?'Mapa de riesgos · '+esc(x.nombre||'s/d'):'Servicio · '+esc(x.nombre||'s/d')+' (sin «Usted está aquí»)'}</option>`));$('#qTodos').hidden=!$('#qQue').querySelector('option[data-aq]');$('#qServ').hidden=!$('#qQue').querySelector('option[data-sec]')}
   $('#qQue').value=esZonasC(k)?'zonas':k?'circ':'base-loc';ponerQue();
-  $('#qMsg').textContent='';$('#dlgCroquis').showModal();
-};
+  llenarJunto();return true}
+$('#bCroquis').onclick=()=>{croqCache=null;if(!prepCroquis()){aviso('Primero elegí un plano.');return}$('#qMsg').textContent='';$('#dlgCroquis').showModal()};
+function llenarJunto(){const k=C(),sel=$('#qJunto');if(!sel)return;const ks=Object.values(S.capas).filter(x=>x&&(!k||x.id!==k.id)&&S.pl[x.pid]&&!S.pl[x.pid].oculto),pa=P(),mismo=x=>pa&&S.pl[x.pid].est===pa.est;
+  const grupos={};ks.sort((a,b)=>(mismo(b)-mismo(a))||(S.pl[a.pid].orden||99)-(S.pl[b.pid].orden||99)||String(a.nombre).localeCompare(String(b.nombre))).forEach(x=>{const pl=S.pl[x.pid],g=(pl.est||'').split('·').pop().trim()+' · '+(pl.planta||pl.nombre||'');(grupos[g]=grupos[g]||[]).push(x)});
+  sel.innerHTML='<option value="">No: solo este archivo</option>'+Object.entries(grupos).map(([g,ls])=>`<optgroup label="${esc(g)}">${ls.map(x=>`<option value="${esc(x.id)}">${esc(x.nombre)}</option>`).join('')}</optgroup>`).join('');
+  sel.value=k&&k.junto&&S.capas[k.junto]?k.junto:'';$('#qJuntoNota').hidden=!sel.value}
+$('#qJunto').onchange=e=>{croqCache=null;const k=C();if(k)editarCapa({junto:e.target.value||''});$('#qJuntoNota').hidden=!e.target.value};
+async function armarJ(){const jid=$('#qJunto').value,kb=jid&&S.capas[jid];if(!kb||!S.pl[kb.pid])return await armarCroquis();
+  const r1=await armarCroquis();
+  const sv={pid:S.pid,cap:S.cap,que:$('#qQue').value,tit:$('#qTitulo').value,enc:$('#qEncuadre').value,chk:[...$('#qCircs').querySelectorAll('input')].map(i=>[i.value,i.checked]),tel:$('#qTel').value,obs:$('#qObs').value,ref2:$('#qRef2').checked,verSec:S.verSec};
+  let r2;
+  try{await cargarLocs(S.pl[kb.pid]);S.pid=kb.pid;S.cap=kb.id;S.verSec=null;prepCroquis();$('#qObs').value=sv.obs;$('#qRef2').checked=false;r2=await armarCroquis()}
+  finally{S.pid=sv.pid;S.cap=sv.cap;S.verSec=sv.verSec;prepCroquis();$('#qQue').value=sv.que;ponerQue();$('#qTitulo').value=sv.tit;$('#qEncuadre').value=sv.enc;sv.chk.forEach(([v,c])=>{const i=[...$('#qCircs').querySelectorAll('input')].find(q=>q.value===v);if(i)i.checked=c});$('#qTel').value=sv.tel;$('#qObs').value=sv.obs;$('#qRef2').checked=sv.ref2;pintar()}
+  const c=document.createElement('canvas');c.width=r1.c.width;c.height=r1.c.height*2;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(r1.c,0,0);g.drawImage(r2.c,0,r1.c.height,r1.c.width,r1.c.height);
+  g.strokeStyle='#8A949C';g.lineWidth=Math.max(2,r1.c.width/1500);g.setLineDash([g.lineWidth*6,g.lineWidth*4]);g.beginPath();g.moveTo(0,r1.c.height);g.lineTo(c.width,r1.c.height);g.stroke();
+  return{c,c2:null,pv:null,W:r1.H,H:r1.W,junta:true}}
 function ponerQue(){const p=P(),k=C(),q=$('#qQue').value,lugar=p.est.split('·').pop().trim()+' · '+p.planta,base=q.startsWith('base');
   $('#qCircBox').hidden=base||q==='zonas';
   if(q.startsWith('sec:')){const x=secsK(k).find(z=>z.id===q.slice(4)),rs=(temaK(k)||{}).id==='rsg';$('#qTitulo').value=(rs?'Mapa de riesgos · ':'Plano de evacuación · ')+(x&&x.nombre||'s/d')+' · '+lugar;$('#qRot').value='nom';$('#qRef2').checked=false;$('#qTelSi').checked=!rs;$('#qTelBox').hidden=rs;$('#qQueNota').textContent=rs?'Mapa de riesgos del servicio, recortado a su zona, con los riesgos que están adentro.':'Plano del servicio, recortado a su zona, sin «Usted está aquí»: todas sus rutas, salidas y equipos.';{const oz=$('#qEncuadre').querySelector('option[value=zona]');if(!oz)$('#qEncuadre').insertAdjacentHTML('afterbegin','<option value="zona">Zona del servicio</option>');$('#qEncuadre').value='zona'}croqCache=null;return}
@@ -2328,12 +2345,12 @@ const bajarPdf=async(ms)=>{const pre=C()?'Croquis':'Croquis circuitos',$m=$(ms);
   $m.textContent=croqCache?'Armando el PDF…':'Armando el croquis en alta calidad (puede tardar unos segundos)…';
   try{
     await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
-    const {c,c2,W,H}=croqCache||(croqCache=await armarCroquis());
-    const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[W,H]});
+    const {c,c2,W,H}=croqCache||(croqCache=await armarJ());
+    const doc=new window.jspdf.jsPDF({orientation:W>H?'landscape':'portrait',unit:'mm',format:[W,H]});
     doc.addImage(c.toDataURL('image/png'),'PNG',0,0,W,H,undefined,'FAST');
     if(c2){doc.addPage([W,H],'landscape');doc.addImage(c2.toDataURL('image/png'),'PNG',0,0,W,H,undefined,'FAST')}
     await dl.save({filename:nombreArchivo(pre)+' v0.pdf',data:doc.output('blob')});
-    $m.textContent='Croquis descargado. Abrilo y imprimilo en «Tamaño real» o «100 %», en hoja '+(W>300?'A3':'A4')+'.';
+    $m.textContent='Croquis descargado. Abrilo y imprimilo en «Tamaño real» o «100 %», en hoja '+(Math.max(W,H)>300?'A3':'A4')+(W<H?' vertical':'')+'.';
   }catch(e){$m.textContent=e&&e.code==='declined'?'Descarga cancelada.':'No se pudo armar el croquis: '+(e&&e.message||e)}
 };
 $('#qPdf').onclick=()=>bajarPdf('#qMsg');
@@ -2357,7 +2374,7 @@ $('#qLista').onclick=async()=>{const p=P(),aq=marcsPlano().filter(q=>q.tipo==='a
 const bajarPng=async(ms)=>{const $m=$(ms);
   if(!dl){$m.textContent='La descarga no está disponible en esta vista.';return}
   $m.textContent=croqCache?'Armando la imagen…':'Armando el croquis en alta calidad (puede tardar unos segundos)…';
-  try{const {c,c2}=croqCache||(croqCache=await armarCroquis());const b=await new Promise(ok=>c.toBlob(ok,'image/png'));await dl.save({filename:nombreArchivo(C()?'Croquis':'Croquis circuitos')+(c2?' hoja 1':'')+' v0.png',data:b});if(c2){const b2=await new Promise(ok=>c2.toBlob(ok,'image/png'));await dl.save({filename:nombreArchivo(C()?'Croquis':'Croquis circuitos')+' hoja 2 v0.png',data:b2})}$m.textContent=c2?'Imágenes descargadas (hoja 1 y hoja 2).':'Imagen descargada.'}
+  try{const {c,c2}=croqCache||(croqCache=await armarJ());const b=await new Promise(ok=>c.toBlob(ok,'image/png'));await dl.save({filename:nombreArchivo(C()?'Croquis':'Croquis circuitos')+(c2?' hoja 1':'')+' v0.png',data:b});if(c2){const b2=await new Promise(ok=>c2.toBlob(ok,'image/png'));await dl.save({filename:nombreArchivo(C()?'Croquis':'Croquis circuitos')+' hoja 2 v0.png',data:b2})}$m.textContent=c2?'Imágenes descargadas (hoja 1 y hoja 2).':'Imagen descargada.'}
   catch(e){$m.textContent=e&&e.code==='declined'?'Descarga cancelada.':'No se pudo armar el croquis: '+(e&&e.message||e)}
 };
 $('#qPng').onclick=()=>bajarPng('#qMsg');
@@ -2367,9 +2384,9 @@ const pvAncho=()=>{const r=croqCache;return r?(r.pv||r.c).width:1};
 const pvPoner=z=>{const zona=$('#pvZona'),img=$('#pvImg');pvZ=Math.max(.05,Math.min(4,z));img.style.width=Math.round(pvAncho()*pvZ)+'px';img.style.height='auto'};
 const pvAjustar=()=>{const zona=$('#pvZona'),r=croqCache;if(!r)return;const cv=r.pv||r.c,zw=(zona.clientWidth-28)/cv.width,zh=(zona.clientHeight-28)/(r.pv?r.c.height:cv.height);pvPoner(Math.min(zw,zh))};
 $('#qPrev').onclick=async()=>{const $m=$('#qMsg');$m.textContent=croqCache?'Abriendo la vista previa…':'Armando la vista previa en alta calidad (puede tardar unos segundos)…';
-  try{const r=croqCache||(croqCache=await armarCroquis());const b=await new Promise(ok=>(r.pv||r.c).toBlob(ok,'image/png'));if(pvURL)URL.revokeObjectURL(pvURL);pvURL=URL.createObjectURL(b);$('#pvImg').src=pvURL;
+  try{const r=croqCache||(croqCache=await armarJ());const b=await new Promise(ok=>(r.pv||r.c).toBlob(ok,'image/png'));if(pvURL)URL.revokeObjectURL(pvURL);pvURL=URL.createObjectURL(b);$('#pvImg').src=pvURL;
     $('#pvInfo').textContent=`· ${r.c2?'2 hojas':'Hoja'} ${r.W>300?'A3':'A4'} apaisada${r.c2?'s (la 2.ª abajo)':''} · ${Math.round(r.c.width/r.W*25.4)} puntos por pulgada · así sale impreso`;$('#pvMsg').textContent='Acercá con la lupa o con Ctrl + rueda del mouse; arrastrá para moverte. Si algo no está bien, «Volver a las opciones».';$m.textContent='';
-    $('#dlgCroquis').close();$('#dlgPrev').showModal();requestAnimationFrame(pvAjustar)}
+    if(r.junta)$('#pvInfo').textContent=' · Hoja '+(r.H>300?'A3':'A4')+' vertical con los dos archivos, uno arriba del otro · así sale impreso';$('#dlgCroquis').close();$('#dlgPrev').showModal();requestAnimationFrame(pvAjustar)}
   catch(e){$m.textContent='No se pudo armar la vista previa: '+(e&&e.message||e)}};
 $('#pvAjustar').onclick=pvAjustar;
 $('#pvMas').onclick=()=>pvPoner(pvZ*1.3);
