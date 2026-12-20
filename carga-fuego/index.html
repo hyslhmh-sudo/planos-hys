@@ -50,6 +50,10 @@ dialog::backdrop{background:#0006}
 footer{text-align:center;padding:16px 8px 100px;color:var(--gris);font-size:12px}
 footer img{width:260px;max-width:80%;display:block;margin:8px auto}
 .oculto{display:none!important}
+.inicio{display:flex;flex-direction:column;gap:14px;margin-top:18px}
+.grande{border:0;border-radius:18px;padding:22px 18px;color:#fff;font-size:20px;font-weight:700;display:flex;align-items:center;gap:14px;text-align:left;box-shadow:0 3px 10px #0002}
+.grande .ms{font-size:40px}.grande small{display:block;font-size:14px;font-weight:500;opacity:.92;margin-top:4px}
+.g-rojo{background:var(--rojo)}.g-celeste{background:var(--celeste)}.g-azul{background:var(--azul)}
 </style>
 </head>
 <body>
@@ -62,14 +66,24 @@ footer img{width:260px;max-width:80%;display:block;margin:8px auto}
 </header>
 
 <main>
+  <!-- INICIO -->
+  <section id="vInicio">
+    <div class="inicio">
+      <button class="grande g-rojo" id="iCargar"><span class="ms">add_location_alt</span><span>Cargar un local<small>Elegís planta baja o alta y el local, y cargás lo que hay.</small></span></button>
+      <button class="grande g-celeste" id="iVer"><span class="ms">visibility</span><span>Ver lo que ya cargamos<small>Los locales con datos, su carga de fuego y el día de carga.</small></span></button>
+      <button class="grande g-azul" id="iAyuda"><span class="ms">help</span><span>Ayuda<small>Cómo se usa, qué se cuenta y preguntas frecuentes.</small></span></button>
+    </div>
+    <p id="iResumen" class="peq" style="text-align:center;margin-top:14px"></p>
+  </section>
+
   <!-- LISTA -->
-  <section id="vLista">
+  <section id="vLista" class="oculto">
     <div class="tarjeta">
       <div class="fila" style="margin-bottom:8px">
         <button class="chip on" data-pl="PB">Planta baja</button>
         <button class="chip" data-pl="PA">Planta alta</button>
       </div>
-      <div class="fila" style="margin-bottom:8px">
+      <div class="fila oculto" style="margin-bottom:8px">
         <button class="chip on" data-f="rel">Modelo y críticos</button>
         <button class="chip" data-f="pend">Pendientes</button>
         <button class="chip" data-f="todos">Todos los locales</button>
@@ -79,6 +93,11 @@ footer img{width:260px;max-width:80%;display:block;margin:8px auto}
       <button class="btn" id="bNuevo" style="margin-top:8px"><span class="ms">add_location_alt</span>Cargar un local que no está en la lista</button>
     </div>
     <div class="tarjeta" id="lista" style="padding:0 12px"></div>
+  </section>
+
+  <!-- VER (solo lectura) -->
+  <section id="vVer" class="oculto">
+    <div class="tarjeta"><h2 id="vTit"></h2><div id="vDet" class="peq"></div></div>
   </section>
 
   <!-- FICHA -->
@@ -148,13 +167,15 @@ footer img{width:260px;max-width:80%;display:block;margin:8px auto}
   <p>Para relevar la carga de fuego del HMH en los <b>locales modelo</b> (naranja) y en los <b>locales críticos</b> (rojo). Con lo que se carga acá, la planilla calcula sola la carga de cada tipo de local y de cada sector de incendio.</p>
   <h3>Cómo se usa</h3>
   <ol>
-    <li>Elegí la planta. La lista muestra primero los locales modelo y críticos; con «Todos los locales» o con el buscador se puede cargar <b>cualquier local</b>. Los que ya tienen ficha aparecen con el tilde verde.</li>
+    <li>En el inicio tocá el botón rojo <b>«Cargar un local»</b>. Elegí planta baja o alta: aparecen todos los locales de esa planta. Los que ya tienen ficha aparecen con el tilde verde.</li>
     <li>Si el local no está en la lista (nuevo, dividido o distinto del plano), tocá «Cargar un local que no está en la lista».</li>
     <li>Tocá el local (o buscalo por número, por ejemplo L117). El número es el del plano impreso.</li>
     <li>Marcá si coincide con el plano, sacá o subí hasta 5 fotos y cargá la cantidad de cada objeto con − / +.</li>
     <li>Si hay algo que no está en la lista, tocá «Agregar otro objeto», describilo y poné los kilos estimados.</li>
     <li>Tildá quiénes relevaron y tocá «Guardar ficha».</li>
   </ol>
+  <h3>Ver lo que ya cargamos</h3>
+  <p>El botón celeste del inicio muestra solo los locales que ya tienen datos (de la recorrida o de la estimación de HyS). Al tocar uno se ve qué tiene, la carga de fuego y el día de carga, sin poder modificarlo. Con la flecha de arriba se vuelve al inicio.</p>
   <h3>Carga de fuego de cada local</h3>
   <p>Al lado de cada local se ve su carga de fuego en kg de madera por m² y el riesgo: <b>bajo</b> (verde, hasta 15), <b>medio</b> (amarillo, de 15 a 60) o <b>alto</b> (rojo, más de 60). Al abrir la ficha se ve cómo se obtuvo ese valor y todo lo que está cargado para el local, con el día de carga: lo relevado con el celular y la estimación de escritorio de HyS. Ese valor sale, en este orden, de lo medido en la recorrida, de lo estimado con el mobiliario cargado, del promedio de los locales del mismo tipo o de la tabla de referencia.</p>
   <h3>Sin señal</h3>
@@ -197,7 +218,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LS={get:(k,d)=>{try{const v=localStorage.getItem('cfhys-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem('cfhys-'+k,JSON.stringify(v))}catch(e){}}};
 $('#logo').src=LOGO;
-let D={locales:[],catalogo:[],hechos:{}},S={pl:LS.get('pl','PB'),f:'rel',q:''},F=null;
+let D={locales:[],catalogo:[],hechos:{}},S={pl:LS.get('pl','PB'),f:'todos',q:'',modo:'inicio'},F=null;
 let aT=null;const aviso=t=>{let a=$('.aviso');if(!a){a=document.createElement('div');a.className='aviso';document.body.appendChild(a)}a.textContent=t;a.classList.remove('oculto');clearTimeout(aT);aT=setTimeout(()=>a.classList.add('oculto'),4200)};
 
 /* ---------- conexión ---------- */
@@ -209,7 +230,7 @@ async function api(p){const c=conex();if(!c)throw new Error('Falta configurar la
 
 /* ---------- datos ---------- */
 async function cargarDatos(){
-  if(!conex()){$('#lista').innerHTML='<p style="padding:12px"><b>Falta la conexión con la planilla.</b> Abrí el enlace completo que te pasó HyS (trae la conexión incluida) o tocá el engranaje de arriba y completá la dirección y la clave.</p>';$('#resumen').textContent='Sin conexión con la planilla.';$('#bConex').click();return}
+  if(!conex()){$('#lista').innerHTML='<p style="padding:12px"><b>Falta la conexión con la planilla.</b> Abrí el enlace completo que te pasó HyS (trae la conexión incluida) o tocá el engranaje de arriba y completá la dirección y la clave.</p>';$('#resumen').textContent='Sin conexión con la planilla.';$('#iResumen').innerHTML='<b>Falta la conexión con la planilla.</b> Abrí el enlace completo que te pasó HyS.';$('#bConex').click();return}
   const cache=LS.get('datos',null);if(cache){D=cache;pintarLista()}
   try{const j=await api({accion:'cargar'});D=j.datos;LS.set('datos',D);pintarLista()}
   catch(e){if(!cache){$('#lista').innerHTML=`<p style="padding:12px">${esc(e.message)}</p>`}else aviso('Sin conexión: se muestran los datos guardados en el celular.')}
@@ -231,20 +252,33 @@ function detalleLocal(l){
 function pintarLista(){
   $$('[data-pl]').forEach(b=>b.classList.toggle('on',b.dataset.pl===S.pl));$$('[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===S.f));
   const q=S.q.trim().toUpperCase();
-  const base=D.locales.filter(l=>l.planta===S.pl);
+  const base=D.locales.filter(l=>l.planta===S.pl&&(S.modo!=='ver'||tieneDatos(l)));
   let ls=base.filter(l=>S.f==='todos'||l.relevar!=='No');
   if(S.f==='pend')ls=ls.filter(l=>!hecho(l));
   if(q)ls=base.filter(l=>(l.cod+' '+l.servicio+' '+l.tipo+' '+l.nombre+' '+l.dwg).toUpperCase().includes(q));
   ls.sort((a,b)=>a.cod.localeCompare(b.cod));
   const rel=base.filter(l=>l.relevar!=='No'),hechos=rel.filter(hecho).length;
-  $('#resumen').textContent=`${S.pl==='PB'?'Planta baja':'Planta alta'}: ${hechos} de ${rel.length} locales a relevar ya tienen ficha.`;
+  const nPl=S.pl==='PB'?'Planta baja':'Planta alta';
+  $('#resumen').textContent=S.modo==='ver'?`${nPl}: ${base.length} locales con datos cargados. Tocá uno para ver qué tiene.`:`${nPl}: ${base.length} locales. Buscá el número del plano o tocalo en la lista.`;
+  $('#bNuevo').classList.toggle('oculto',S.modo==='ver');
+  {const t=D.locales.filter(tieneDatos).length;$('#iResumen').textContent=D.locales.length?`Hay ${t} locales con datos cargados de ${D.locales.length}.`:''}
   $('#lista').innerHTML=ls.length?ls.map(l=>{const h=hecho(l),t=l.relevar==='Modelo'?'<span class="tag t-mod">Modelo</span>':l.relevar.startsWith('Crítico')?'<span class="tag t-crit">Crítico</span>':'<span class="tag t-no">Otro local</span>';
     return `<div class="loc" data-cod="${esc(l.cod)}" role="button" tabindex="0"><span class="cod">${esc(l.cod)}</span><div style="flex:1"><div>${esc(l.nombre||l.tipo)}</div><div class="peq">${l.nombre?esc(l.tipo)+' · ':''}${esc(l.servicio)} · ${esc(l.sector)} · ${l.m2?String(l.m2).replace('.',','):'s/d'} m²</div></div>${h?`<span class="tag t-ok">✓ ${esc(h)}</span>`:t}${chipQ(l)}</div>`}).join(''):(D.locales.length?'<p style="padding:12px">No hay locales con ese filtro.</p>':'<p style="padding:12px">Todavía no se cargaron los locales. Revisá la conexión (engranaje de arriba).</p>');
 }
 $$('[data-pl]').forEach(b=>b.onclick=()=>{S.pl=b.dataset.pl;LS.set('pl',S.pl);pintarLista()});
 $$('[data-f]').forEach(b=>b.onclick=()=>{S.f=b.dataset.f;pintarLista()});
 $('#busca').oninput=e=>{S.q=e.target.value;pintarLista()};
-$('#lista').onclick=e=>{const d=e.target.closest('[data-cod]');if(d)abrirFicha(d.dataset.cod)};
+$('#lista').onclick=e=>{const d=e.target.closest('[data-cod]');if(!d)return;if(S.modo==='ver')verLocal(d.dataset.cod);else abrirFicha(d.dataset.cod)};
+function tieneDatos(l){return !!(((D.detalle||{})[l.planta+'|'+l.cod]||[]).length||D.hechos[l.planta+'|'+l.cod])}
+function mostrar(v){['vInicio','vLista','vVer','vFicha'].forEach(x=>$('#'+x).classList.toggle('oculto',x!==v));$('#bVolver').classList.toggle('oculto',v==='vInicio');$('#barraFicha').classList.toggle('oculto',v!=='vFicha');
+  $('#titulo').textContent=v==='vInicio'?'Carga de fuego HyS':S.modo==='ver'?'Lo que ya cargamos':'Cargar un local';window.scrollTo(0,0)}
+function irLista(modo){S.modo=modo;S.q='';$('#busca').value='';mostrar('vLista');pintarLista()}
+function verLocal(cod){const l=D.locales.find(x=>x.planta===S.pl&&x.cod===cod);if(!l)return;
+  $('#vTit').textContent=`${l.cod} · ${l.planta==='PB'?'Planta baja':'Planta alta'}`;
+  $('#vDet').innerHTML=`<b>${esc(l.nombre||l.tipo)}</b><br>${esc(l.tipo)} · ${esc(l.servicio)} · ${esc(l.sector)} · ${l.m2?String(l.m2).replace('.',','):'s/d'} m²${D.hechos[l.planta+'|'+l.cod]?'<br>Ficha de recorrida del '+esc(D.hechos[l.planta+'|'+l.cod]):''}${detalleLocal(l)}`;mostrar('vVer')}
+$('#iCargar').onclick=()=>irLista('cargar');
+$('#iVer').onclick=()=>irLista('ver');
+$('#iAyuda').onclick=()=>$('#dAyuda').showModal();
 
 /* ---------- ficha ---------- */
 function abrirFicha(cod,nuevo){
@@ -257,10 +291,13 @@ function abrirFicha(cod,nuevo){
   $('#fOtros').innerHTML='';$('#fEq').innerHTML='';$('#rEq').innerHTML='';$('#bEq').value='';$('#fObs').value='';$('#fSin').checked=false;$('#fQuienOtro').value='';
   $('#fQuien').innerHTML=PERSONAS.map(p=>`<label class="chip ${F.quien.includes(p)?'on':''}"><input type="checkbox" value="${esc(p)}" ${F.quien.includes(p)?'checked':''} style="display:none">${esc(p)}</label>`).join('');
   $$('[data-co]').forEach(b=>b.classList.remove('on'));pintarFotos();
-  $('#vLista').classList.add('oculto');$('#vFicha').classList.remove('oculto');$('#barraFicha').classList.remove('oculto');$('#bVolver').classList.remove('oculto');window.scrollTo(0,0);
+  mostrar('vFicha');
 }
-function cerrarFicha(){F=null;$('#vFicha').classList.add('oculto');$('#vLista').classList.remove('oculto');$('#barraFicha').classList.add('oculto');$('#bVolver').classList.add('oculto');pintarLista()}
-$('#bVolver').onclick=$('#bCancelar').onclick=()=>{if(F&&(F.fotos.length||Object.values(F.cant).some(v=>+v))&&!confirm('¿Salir sin guardar esta ficha?'))return;cerrarFicha()};
+function cerrarFicha(){F=null;mostrar('vLista');pintarLista()}
+$('#bCancelar').onclick=()=>{if(F&&(F.fotos.length||Object.values(F.cant).some(v=>+v))&&!confirm('¿Salir sin guardar esta ficha?'))return;cerrarFicha()};
+$('#bVolver').onclick=()=>{if(!$('#vFicha').classList.contains('oculto')){$('#bCancelar').onclick();return}
+  if(!$('#vVer').classList.contains('oculto')){mostrar('vLista');return}
+  S.modo='inicio';mostrar('vInicio');pintarLista()};
 const objs=()=>D.catalogo.filter(c=>!/^Otro/i.test(c.objeto)&&c.ficha!==false);
 $('#fObjs').onclick=e=>{const m=e.target.dataset.m,p=e.target.dataset.p;const i=m??p;if(i==null)return;const inp=$(`[data-c="${i}"]`);let v=parseFloat(String(inp.value).replace(',','.'))||0;v=Math.max(0,v+(p!=null?1:-1));inp.value=v||'';F.cant[objs()[i].objeto]=v};
 $('#fObjs').oninput=e=>{const i=e.target.dataset.c;if(i==null)return;F.cant[objs()[i].objeto]=parseFloat(String(e.target.value).replace(',','.'))||0};
