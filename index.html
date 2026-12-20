@@ -698,7 +698,7 @@ const esZonasC=k=>!!k&&(temaK(k)||{}).id==='circ';
 const TEL_NO=['lav','alim','tras','est','circ','rsg'];
 const telPorTema=k=>k?(typeof k.telCroq==='boolean'?k.telCroq:!TEL_NO.includes((temaK(k)||{}).id)):false;
 const COND={limpio:'Limpio (línea llena)',sucio:'Sucio (línea cortada)',neutro:'Neutro (línea de puntos)'};
-const tipo=id=>{const s=subPorId(id);if(s)return{...s,n:s.tema.n+' · '+s.n};return TIPOS.find(t=>t.id===id)||TIPOS[TIPOS.length-1]};
+const tipo=id=>{const s=subPorId(id);if(s)return{...s,n:s.tema.n+' · '+s.n};return TIPOS.find(t=>t.id===id)||{id:id||'s/d',n:'Circuito (tipo s/d: recargá con Ctrl+F5)',d:'s/d',c:'#757575',cond:'neutro',ico:''}};
 const mtipo=id=>MARCAS.find(t=>t.id===id)||MARCAS[MARCAS.length-1];
 
 const BASE=[
