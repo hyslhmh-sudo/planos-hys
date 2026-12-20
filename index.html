@@ -311,7 +311,7 @@ dialog p,dialog li{font-size:14px}
     <div class="campo">Qué dice cada rótulo<div class="fila" style="gap:10px;flex-wrap:wrap"><label><input type="checkbox" id="qRC" checked> Código</label><label><input type="checkbox" id="qRN" checked> Nombre</label><label><input type="checkbox" id="qRM"> m²</label></div></div>
     <div class="campo">Tamaño de los rótulos de locales<select id="qRotT"><option value="1">Normal</option><option value="1.6">Grande</option><option value="2.2">Muy grande (para relevar en papel)</option></select></div>
   </div>
-  <div class="fila" style="gap:14px;margin-bottom:6px;font-size:13px"><label><input type="checkbox" id="qCalles" checked> Nombres de las calles</label><label><input type="checkbox" id="qNorte" checked> Norte</label><label><input type="checkbox" id="qRef2"> Referencias en una segunda hoja</label><label><input type="checkbox" id="qTelSi" checked> Teléfonos de emergencia en este croquis</label></div>
+  <div class="fila" style="gap:14px;margin-bottom:6px;font-size:13px"><label><input type="checkbox" id="qCalles" checked> Nombres de las calles</label><label><input type="checkbox" id="qNorte" checked> Norte</label><label><input type="checkbox" id="qRef2"> Referencias en una segunda hoja</label><label><input type="checkbox" id="qTelSi" checked> Teléfonos de emergencia en este croquis</label><label id="qAnxDetL" hidden><input type="checkbox" id="qAnxDet" checked> Anexo con el detalle de cada dispositivo (tipo, código, lazo, sector y local)</label></div>
   <p class="nota">El croquis sale girado igual que se ve en pantalla.</p>
   <p class="nota">Los locales marcados «No sale en el croquis» nunca se imprimen.</p>
   <div id="qCircBox"><div class="campo">Circuitos que salen en el croquis</div>
@@ -486,6 +486,7 @@ dialog p,dialog li{font-size:14px}
     <li><b>Cambiar el tamaño de varios íconos a la vez:</b> tocá un ícono, ajustá «Tamaño» y después «Igual a todos los …» (solo los de ese tipo, por ejemplo todas las salidas) o «Igual a todos los íconos del archivo». Se aplica a los íconos del archivo abierto (no a puertas ni textos).</li>
     <li><b>Mover, girar, agrandar y borrar un ícono:</b> arrastralo para moverlo. Al tocarlo se abre su panel: «Giro» lo gira de a 90° o de a 15° (o escribís los grados); con la computadora, la tecla R lo gira 90° a la derecha y Mayús + R a la izquierda. «Tamaño» lo agranda o achica. Las puertas, ventanas y vanos se dibujan con su <b>ancho real</b> si el plano tiene la escala cargada (puerta 0,90 m, puerta de dos hojas 1,60 m, ventana 1,20 m; el ancho se cambia en el panel); en planos sin escala se ven con un tamaño fijo. «Espejar» hace que la puerta abra para el otro lado. Las flechas tienen color a elección. «Duplicar» pone una copia al lado (sirve para poner muchas puertas o flechas iguales). «Eliminar ícono» lo borra (se pide confirmar y se recupera con «Deshacer»). Todo se guarda con el archivo de trabajo abierto, como los demás puntos.</li>
     <li><b>Extintores:</b> además del código del portal, el panel tiene «Agente extintor / clase» (ABC, BC, CO₂, agua, espuma, K, HCFC o s/d). La clase aparece debajo del ícono y, en el croquis, en las referencias (por ejemplo «Clase: ABC ×3, s/d ×1»). Extintores, hidrantes, pulsadores y puntos de residuos llevan el código del portal: la primera vez pegá la lista de códigos de la planilla. Cada elemento admite hasta 5 fotos.</li>
+    <li><b>Anexo de impresión con el detalle de los dispositivos:</b> en los archivos con elementos de incendio (detectores de todos los tipos, pulsadores, sirenas, módulos, displays, centrales, extintores, hidrantes), el croquis tiene la opción «Anexo con el detalle de cada dispositivo». Al descargar el PDF se agregan, después del plano, hojas con un resumen por tipo y por sector de incendio y una tabla con cada dispositivo: número, código, tipo, lazo, sector, local y observaciones. Las hojas del anexo siguen la numeración del plano: sumalas al «total de páginas».</li>
     <li><b>Detección de incendio:</b> en la paleta de Incendio hay un ícono para cada dispositivo del sistema de detección: detector de humo en cielorraso (círculo con D), detector de humo en entretecho (cuadrado con D), detector multicriterio (DM), detector de gas (G), pulsador manual, sirena con estrobo, módulos ISO, FMM y FCM, display de alarma (AL) y central. Cada uno lleva su código de lazo (por ejemplo L1D040: lazo 1, detector 40). En el nombre figura el sector de incendio y el local; en «Observaciones», el tipo completo. Los archivos «Detección de incendio · Planta baja / Planta alta» se armaron con los planos de detección de la carpeta técnica del HMH.</li>
     <li>Agregá puntos de generación, acopio intermedio, depósito final, lavadero, cocina, ascensores, accesos, elementos de incendio y notas. Se numeran solos dentro de cada archivo.</li>
     <li>Para quitar un punto: tocalo y usá «Eliminar punto» (pide confirmar). «Borrar todos» quita todos los puntos del archivo abierto, también con confirmación.</li>
@@ -2246,7 +2247,7 @@ function prepCroquis(){
   {const oc=$('#qQue').querySelector('option[value=circ]');const ev=k&&(temaK(k)||{}).id==='evac',rs=k&&(temaK(k)||{}).id==='rsg';oc.textContent=ev?'Plano general de evacuación (sin «Usted está aquí»)':rs?'Mapa de riesgos general de la planta':'Croquis del archivo (circuitos y puntos)';$('#qQue').querySelectorAll('option[data-aq]').forEach(o=>{const mq=S.marc[o.value.slice(5)];if(mq)o.textContent='Cartel '+codCartel(mq)+(secDeM(mq)?' · '+(secDeM(mq).nombre||'s/d'):'')+(mq.nombre?' · '+mq.nombre:'')+(mq.mira==null?' (falta marcar la pared)':'')});$('#qQue').querySelectorAll('option[data-sec]').forEach(o=>o.remove());if(ev||rs)secsK(k).filter(x=>x.zona&&x.zona.length>2).slice().reverse().forEach(x=>oc.insertAdjacentHTML('afterend',`<option data-sec value="sec:${esc(x.id)}">${rs?'Mapa de riesgos · '+esc(x.nombre||'s/d'):'Servicio · '+esc(x.nombre||'s/d')+' (sin «Usted está aquí»)'}</option>`));$('#qTodos').hidden=!$('#qQue').querySelector('option[data-aq]');$('#qServ').hidden=!$('#qQue').querySelector('option[data-sec]')}
   $('#qQue').value=esZonasC(k)?'zonas':k?'circ':'base-loc';ponerQue();
   llenarJunto();cqMetaCargar();return true}
-$('#bCroquis').onclick=()=>{croqCache=null;if(!prepCroquis()){aviso('Primero elegí un plano.');return}$('#qMsg').textContent='';$('#dlgCroquis').showModal()};
+$('#bCroquis').onclick=()=>{croqCache=null;if(!prepCroquis()){aviso('Primero elegí un plano.');return}ponerAnxDet();$('#qMsg').textContent='';$('#dlgCroquis').showModal()};
 function llenarJunto(){const k=C(),sel=$('#qJunto');if(!sel)return;const ks=Object.values(S.capas).filter(x=>x&&(!k||x.id!==k.id)&&S.pl[x.pid]&&!S.pl[x.pid].oculto),pa=P(),mismo=x=>pa&&S.pl[x.pid].est===pa.est;
   const grupos={};ks.sort((a,b)=>(mismo(b)-mismo(a))||(S.pl[a.pid].orden||99)-(S.pl[b.pid].orden||99)||String(a.nombre).localeCompare(String(b.nombre))).forEach(x=>{const pl=S.pl[x.pid],g=(pl.est||'').split('·').pop().trim()+' · '+(pl.planta||pl.nombre||'');(grupos[g]=grupos[g]||[]).push(x)});
   sel.innerHTML='<option value="">No: solo este archivo</option>'+Object.entries(grupos).map(([g,ls])=>`<optgroup label="${esc(g)}">${ls.map(x=>`<option value="${esc(x.id)}">${esc(x.nombre)}</option>`).join('')}</optgroup>`).join('');
@@ -2419,6 +2420,55 @@ async function armarCroquis(){
     pv=document.createElement('canvas');const gap=Math.round(u(6));pv.width=c.width;pv.height=c.height*2+gap;const gp=pv.getContext('2d');gp.fillStyle='#8A949C';gp.fillRect(0,0,pv.width,pv.height);gp.drawImage(c,0,0);gp.drawImage(c2,0,c.height+gap)}
   return{c,c2,pv,W,H};
 }
+
+const TIPOS_ANX=/^(det|detc|dete|detm|detg|pul|sir|cen|iso|fmm|fcm|disp|ext|hid|roc)$/;
+const marcsAnexo=()=>marcsPlano().filter(q=>TIPOS_ANX.test(q.tipo)&&(!C()||q.cap===C().id));
+const ponerAnxDet=()=>{const l=$('#qAnxDetL');if(l)l.hidden=!marcsAnexo().length};
+async function armarAnexoDet(W,H,pg0){
+  const ms=marcsAnexo();if(!ms.length)return[];
+  const px=Math.min(W>300?12:16,99),m=8,u=v=>v*px,F=(w,sz)=>`${w} ${u(sz)}px "Plus Jakarta Sans",Helvetica,Arial,sans-serif`;
+  await document.fonts.load('600 16px "Plus Jakarta Sans"').catch(()=>{});
+  const parte=q=>{const n=q.nombre||'';const i=n.indexOf(' · ');if(i>0&&/^(Sector|Edificio|s\/d)/.test(n))return[n.slice(0,i),n.slice(i+3)];return['s/d',n||'s/d']};
+  const extra=q=>{let o=q.obs||'';const t=mtipo(q.tipo).n;o=o.replace(/Ubicación tomada[^.]*(\([^)]*\))?\.?/,'').split('. ').filter(x=>x&&!/^Lazo \d+$/.test(x.trim())&&x.trim()!==t).slice(1).join('. ');return o.replace(/\.\s*$/,'').trim()};
+  const lazo=q=>(String(q.cod||'').match(/^L(\d+)/)||[])[1]||'s/d';
+  const filas=ms.map(q=>{const [sec,loc]=parte(q);const ob=(q.obs||'').split('. ')[0];return{n:q.n||'',cod:q.cod||'s/d',tipo:ob&&ob.length>mtipo(q.tipo).n.length?ob:mtipo(q.tipo).n,lz:lazo(q),sec,loc,obs:extra(q)}}).sort((a,b)=>a.sec.localeCompare(b.sec,'es',{numeric:true})||a.tipo.localeCompare(b.tipo,'es')||a.cod.localeCompare(b.cod,'es',{numeric:true}));
+  // resumen
+  const porTipo={},porSec={};filas.forEach(f=>{porTipo[f.tipo]=(porTipo[f.tipo]||0)+1;porSec[f.sec]=(porSec[f.sec]||0)+1});
+  const cols=[['N.º',.05],['Código',.08],['Tipo de dispositivo',.30],['Lazo',.05],['Sector de incendio',.17],['Local',.25],['Observaciones',.10]];
+  const tw=W-2*m,rowH=5,yIni=m+16+8,yFin=H-m-14-4;
+  const pages=[];let g=null,c=null,y=0,hoja=0;
+  const nueva=async()=>{c=document.createElement('canvas');c.width=Math.round(W*px);c.height=Math.round(H*px);g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);pages.push(c);hoja++;y=yIni};
+  const cab=()=>{let x=m;g.fillStyle='#5894A7';g.fillRect(u(m),u(y),u(tw),u(rowH+.6));g.fillStyle='#fff';g.font=F(700,2.7);g.textBaseline='middle';cols.forEach(([t,w])=>{g.fillText(t,u(x+1.2),u(y+(rowH+.6)/2));x+=w*tw});y+=rowH+.6};
+  const corta=(t,ancho)=>{t=String(t);if(g.measureText(t).width<=ancho)return t;while(t.length>1&&g.measureText(t+'…').width>ancho)t=t.slice(0,-1);return t+'…'};
+  await nueva();
+  // título de sección y resumen
+  g.fillStyle='#0D313F';g.font=F(700,4.2);g.textBaseline='top';g.fillText('Resumen',u(m),u(y));y+=6.5;
+  const resumen=(titulo,obj,x0,ancho)=>{let yy=y;g.font=F(700,2.9);g.fillStyle='#254F6B';g.fillText(titulo,u(x0),u(yy));yy+=4.6;g.font=F(500,2.8);g.fillStyle='#3F4A50';
+    Object.entries(obj).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>{g.textAlign='left';g.fillText(corta(k,u(ancho-14)),u(x0),u(yy));g.textAlign='right';g.fillText(String(v),u(x0+ancho),u(yy));g.textAlign='left';yy+=4.1});
+    g.font=F(700,2.8);g.fillStyle='#0D313F';g.fillText('Total',u(x0),u(yy));g.textAlign='right';g.fillText(String(filas.length),u(x0+ancho),u(yy));g.textAlign='left';return yy+4.1};
+  const y1=resumen('Por tipo de dispositivo',porTipo,m,tw*.46),y2=resumen('Por sector de incendio',porSec,m+tw*.54,tw*.46);y=Math.max(y1,y2)+4;
+  g.fillStyle='#0D313F';g.font=F(700,4.2);g.fillText('Detalle por dispositivo',u(m),u(y));y+=6.5;
+  cab();
+  for(let i=0;i<filas.length;i++){
+    if(y+rowH>yFin){await nueva();cab()}
+    const f=filas[i];if(i%2===0){g.fillStyle='#E6EFF2';g.fillRect(u(m),u(y),u(tw),u(rowH))}
+    let x=m;g.fillStyle='#3F4A50';g.font=F(500,2.6);g.textBaseline='middle';
+    [f.n,f.cod,f.tipo,f.lz,f.sec,f.loc,f.obs||'—'].forEach((t,k)=>{const w=cols[k][1]*tw;g.font=F(k===1?700:500,2.6);g.fillText(corta(t,u(w-2)),u(x+1.2),u(y+rowH/2));x+=w});
+    y+=rowH}
+  // encabezado y pie de cada hoja
+  const lg=await cargarImg(LOGO_HYSL).catch(()=>null);
+  const hoy=new Date(),fch=`${String(hoy.getDate()).padStart(2,'0')}/${String(hoy.getMonth()+1).padStart(2,'0')}/${hoy.getFullYear()}`;
+  const cod=$('#qCod').value.trim(),anx=$('#qAnx').value.trim(),pgT=$('#qPgT').value.trim();
+  pages.forEach((cv,i)=>{g=cv.getContext('2d');g.textBaseline='middle';g.textAlign='left';
+    g.fillStyle='#0D313F';g.fillRect(u(m),u(m),u(W-2*m),u(16));g.fillStyle='#fff';
+    const l1=[cod?(/^c[oó]digo/i.test(cod)?cod:'Código: '+cod):'','Pág. '+(isNaN(pg0)?'s/d':String(pg0+i))+'/'+(pgT||'s/d')].filter(Boolean).join('   ·   '),l2=[anx?(/^anexo/i.test(anx)?anx:'Anexo: '+anx):'',fch].filter(Boolean).join('   ·   ');
+    g.font=F(700,5.6);g.fillText(corta(($('#qTitulo').value||'Plano')+' · Anexo: detalle de dispositivos ('+(i+1)+'/'+pages.length+')',u(W-2*m-110)),u(m+4),u(m+8));
+    g.textAlign='right';g.font=F(600,4);g.fillText(l1,u(W-m-4),u(m+5.2));g.fillText(l2,u(W-m-4),u(m+11));g.textAlign='left';
+    const py=H-m-14;g.fillStyle='#0D313F';g.fillRect(u(m),u(py),u(W-2*m),u(.4));
+    if(lg){const lh=11,lw2=lh*lg.width/lg.height;g.drawImage(lg,u(W/2-lw2/2),u(py+1.8),u(lw2),u(lh))}
+    g.fillStyle='#4A5560';g.font=F(600,2.8);g.textBaseline='top';g.fillText('Servicio de Higiene y Seguridad Laboral',u(m),u(py+2.5));g.font=F(500,2.6);g.fillText('Belén Pellegrini · Mat. MP LCOHSECH0383',u(m),u(py+6.5));
+    g.textAlign='right';g.fillText('Marco: Ley 19.587 y Dto. 351/79 (condiciones de higiene y seguridad);',u(W-m),u(py+2.5));g.fillText('Res. SRT 905/2015 (funciones del Servicio de Higiene y Seguridad).',u(W-m),u(py+6.5));g.textAlign='left'});
+  return pages}
 const bajarPdf=async(ms)=>{const pre=C()?'Croquis':'Croquis circuitos',$m=$(ms);
   if(!dl){$m.textContent='La descarga no está disponible en esta vista.';return}
   if(!cqMetaOk($m)){if(ms!=='#qMsg')$('#qMsg').textContent=$m.textContent;return}CQPG=0;
@@ -2429,6 +2479,7 @@ const bajarPdf=async(ms)=>{const pre=C()?'Croquis':'Croquis circuitos',$m=$(ms);
     const doc=new window.jspdf.jsPDF({orientation:W>H?'landscape':'portrait',unit:'mm',format:[W,H]});
     doc.addImage(c.toDataURL('image/png'),'PNG',0,0,W,H,undefined,'FAST');
     if(c2){doc.addPage([W,H],'landscape');doc.addImage(c2.toDataURL('image/png'),'PNG',0,0,W,H,undefined,'FAST')}
+    if($('#qAnxDet')&&$('#qAnxDet').checked&&!$('#qAnxDetL').hidden){$m.textContent='Armando el anexo con el detalle de los dispositivos…';const Wa=Math.max(W,H),Ha=Math.min(W,H);const pa=await armarAnexoDet(Wa,Ha,parseInt($('#qPg').value,10)+(c2?2:1));pa.forEach(cv=>{doc.addPage([Wa,Ha],'landscape');doc.addImage(cv.toDataURL('image/png'),'PNG',0,0,Wa,Ha,undefined,'FAST')})}
     await dl.save({filename:nombreArchivo(pre)+'.pdf',data:doc.output('blob')});
     $m.textContent='Croquis descargado. Abrilo y imprimilo en «Tamaño real» o «100 %», en hoja '+(Math.max(W,H)>300?'A3':'A4')+(W<H?' vertical':'')+'.';
   }catch(e){$m.textContent=e&&e.code==='declined'?'Descarga cancelada.':'No se pudo armar el croquis: '+(e&&e.message||e)}
