@@ -235,7 +235,7 @@ function guardarFicha(fi) {
         if (fi.nombreLocal && fi.nombreLocal !== (loc.nombre || loc.dwg) && cN >= 0) L2.h.getRange(i + 2, cN + 1).setValue(fi.nombreLocal);
       }
     }
-    const q = loc.m2 && completo ? kcal / (loc.m2 * KCAL_MADERA) : null;
+    const q = !fi.sinAcceso && loc.m2 && completo ? kcal / (loc.m2 * KCAL_MADERA) : null; // sin acceso: no hay carga medida
     F.appendRow([ahora, fi.planta, fi.cod, fi.tipo || loc.tipo || '', fi.coincide || 's/d', fi.sinAcceso ? 'Sí' : 'No',
       (fi.fotos || []).map(f => f.url).join('\n'), fi.relevaron || '', q == null ? 's/d' : Math.round(q * 100) / 100,
       completo ? 'Sí' : 'No (falta kg o poder calorífico en el catálogo)', fi.obs || '', fi.id || '']);
