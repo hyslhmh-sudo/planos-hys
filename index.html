@@ -204,7 +204,7 @@ ul.lst small{display:block;color:var(--g2);font-size:12px}
         <div class="campo"><select id="nuevoTipo" aria-label="Tipo de circuito nuevo"></select></div>
         <div class="fila"><button id="bNuevo" class="pri"><span class="ms">add</span>Dibujar circuito nuevo</button><button id="bCopiarA" type="button" title="Copiar rutas y puntos de este archivo a otro (por ejemplo, de Y1 a Y3)"><span class="ms">file_copy</span>Copiar a otro archivo</button></div>
         <p class="nota" style="margin:12px 0 4px"><b>Circuitos de este archivo</b></p>
-        <div class="fila" id="cBarra" style="align-items:center;gap:10px;margin-bottom:4px"><label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" id="cTodos"> Marcar todos</label><button type="button" id="bRepet" style="margin-left:auto" title="Borra las rutas repetidas (mismo recorrido y misma corriente) de este archivo"><span class="ms">cleaning_services</span>Quitar repetidas</button><button type="button" id="bDupComo" class="pri"><span class="ms">content_copy</span>Duplicar como…</button></div>
+        <div class="fila" id="cBarra" style="align-items:center;gap:10px;margin-bottom:4px"><label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" id="cTodos"> Marcar todos</label><button type="button" id="bAlinear" style="margin-left:auto" title="Endereza las rutas de este archivo y pega en una sola línea las que van por el mismo pasillo"><span class="ms">straighten</span>Alinear rutas</button><button type="button" id="bRepet" title="Borra las rutas repetidas (mismo recorrido y misma corriente) de este archivo"><span class="ms">cleaning_services</span>Quitar repetidas</button><button type="button" id="bDupComo" class="pri"><span class="ms">content_copy</span>Duplicar como…</button></div>
         <ul class="lst" id="lstCirc"></ul>
         <details class="sub" data-sub="cruces"><summary>Cruces limpio – sucio <span class="n" id="nCruces"></span></summary>
           <p class="nota" id="txtCruces"></p>
@@ -441,6 +441,7 @@ dialog p,dialog li{font-size:14px}
     <li><b>Ficha de retiro por establecimiento:</b> en un archivo de Residuos, «6. Datos y croquis» › «Retiro de residuos» › «Cargar la ficha de retiro». Tiene una fila por corriente (Y1, Y3, comunes…) con frecuencia, horario, responsable, medio de traslado y observaciones. Se carga <b>una sola vez por establecimiento</b> y la toman todos sus planos y archivos (por ejemplo, planta baja y alta del HSST). El responsable y el medio vienen completados por defecto: en los hospitales, Maestranza con carros; en los CAPS y otras dependencias, Mucamas con acarreo manual (se cambian en cada corriente). Hay modelos para Hospital, CAPS y Otra dependencia: «Completar con el modelo» los copia y después se ajustan; cambiar un modelo no modifica las fichas que ya existen. Si una ruta retira distinto, en su panel marcá «Excepción» y cargale sus datos. En el croquis sale el cuadro «Retiro de residuos» con las corrientes que aparecen, y las rutas no repiten los datos salvo las excepciones, marcadas en rojo. «Copiar para Sheets» o «CSV» pasan la ficha a una planilla.</li>
     <li><b>Dos corrientes por el mismo pasillo:</b> si una ruta Y1 y una Y3 (u otras de distinta corriente) van por el mismo recorrido, en pantalla y en el croquis se dibujan una al lado de la otra, cada una con su color, para que se vean las dos.</li>
     <li><b>Una sola vez por corriente:</b> «Copiar a otro archivo» y «Duplicar como…» no copian una ruta si ya hay otra con el mismo recorrido y la misma corriente (por ejemplo, Y3) en ese archivo: avisan cuántas no se copiaron. Si ya tenés rutas repetidas, en «5. Rutas» tocá «Quitar repetidas»: muestra cuáles son, deja la primera que dibujaste y borra las demás. Una ruta igual pero de otra corriente (Y1 y Y3 por el mismo pasillo) no se toca.</li>
+    <li><b>Rutas de residuos (forma simple):</b> dibujá cada ruta en línea recta, con la escuadra activada. Al marcar los puntos, se pegan solos a las rutas que ya están en ese pasillo. Las rutas de la misma corriente (mismo color) se unen solas donde se juntan y siguen como una sola línea hasta el depósito; cada corriente tiene su carril fijo, al lado de las otras, en todo el plano. Si dibujaste rutas torcidas o un poco separadas, tocá <b>«Alinear rutas»</b> (lista «Circuitos de este archivo»): las endereza y pone en una sola línea las del mismo pasillo; «Deshacer» lo vuelve atrás. Si en un establecimiento varias corrientes comparten el mismo circuito y el mismo depósito (por ejemplo, Y1 e Y3 en el HSST), usá una sola ruta con «La misma ruta también lleva».</li>
     <li><b>Unificar rutas:</b> cuando varias rutas del mismo tipo (por ejemplo, las de residuos patogénicos desde cada punto de generación) pasan por el mismo pasillo, tocá una de ellas y marcá «Unificar con las otras rutas» o tocá «Unificar todas las de este tipo». Donde se juntan se dibuja una sola línea, como un tronco con ramas hacia el depósito, y las flechas siguen el sentido del recorrido; si dos rutas van en sentido contrario por el mismo tramo, ese tramo queda sin flechas. En el croquis sale igual. Se unen las líneas que pasan a menos de 1,2 m (en planos con escala se cambia en el mismo panel; si las rutas de dos pasillos vecinos se juntan por error, bajá la distancia). No se borra nada: cada ruta guarda su recorrido, su largo, su horario y su responsable, sigue en la lista y en las referencias del croquis, y los cruces limpio–sucio se siguen calculando con cada ruta. «Separar todas» las vuelve a dibujar una por una. Las rutas nuevas de un tipo que ya está unificado se unifican solas.</li>
     <li>La herramienta marca en naranja dónde se cruza un circuito limpio con uno sucio. Cada cruce es una oportunidad de mejora para revisar.</li>
     <li>Para incendio y evacuación hay tipos de circuito (ruta de evacuación principal y alternativa) y de punto (extintor, hidrante, pulsador, detector, luz de emergencia, salida de emergencia, punto de encuentro, tablero o corte eléctrico, corte de gas o gases medicinales).</li>
@@ -1005,6 +1006,16 @@ const etqM=m=>{const t=mtipo(m.tipo);return t.f==='txt'?(m.nombre||'Texto'):t.s!
 const listaCod=()=>{try{return (localStorage.getItem('circuitos-hys-codigos')||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const pa=l.split(/\t|;|,/);return{cod:pa[0].trim(),d:pa.slice(1).join(' · ').trim()}})}catch(e){return[]}};
 const largo=pts=>pts.reduce((s,p,i)=>i?s+Math.hypot(p[0]-pts[i-1][0],p[1]-pts[i-1][1]):0,0);
 const metros=c=>{const e=P()&&P().escala;return e?largo(c.pts||[])/e:null};
+/* imán: al dibujar una ruta, el punto se pega a las rutas que ya están (mismo pasillo = misma línea) */
+function iman(p,excl){const pl=P();if(!pl||!p)return p;const tol=Math.max(10/S.v.k,pl.escala?.4*pl.escala:0);const q=[p[0],p[1]];let bv=null,bd=tol;
+  const cs=circsPlano().filter(c=>c.visible!==false&&!esCons(c)&&c.id!==excl&&(c.pts||[]).length>1);
+  for(const c of cs)for(const v of c.pts){const d=Math.hypot(v[0]-p[0],v[1]-p[1]);if(d<bd){bd=d;bv=v}}
+  if(bv)return[bv[0],bv[1]];let mx=tol,my=tol;
+  for(const c of cs)for(let i=1;i<c.pts.length;i++){const a=c.pts[i-1],b=c.pts[i];
+    if(Math.abs(a[1]-b[1])<1&&p[0]>=Math.min(a[0],b[0])-tol&&p[0]<=Math.max(a[0],b[0])+tol){const d=Math.abs(p[1]-a[1]);if(d<my){my=d;q[1]=a[1]}}
+    if(Math.abs(a[0]-b[0])<1&&p[1]>=Math.min(a[1],b[1])-tol&&p[1]<=Math.max(a[1],b[1])+tol){const d=Math.abs(p[0]-a[0]);if(d<mx){mx=d;q[0]=a[0]}}}
+  return q}
+const imanDib=p=>{if(!S.orto||!p)return p;if(S.modo==='seguir')return iman(p,S.sel&&S.sel.id);if(S.modo==='dibujo'){const t=tipo($('#nuevoTipo').value);if(t&&!t.cons&&!t.area)return iman(p,null)}return p};
 function orto(prev,p){if(!S.orto||!prev)return p;return Math.abs(p[0]-prev[0])>Math.abs(p[1]-prev[1])?[p[0],prev[1]]:[prev[0],p[1]]}
 function inter(a,b,c,d){
   const r=[b[0]-a[0],b[1]-a[1]],s=[d[0]-c[0],d[1]-c[1]],den=r[0]*s[1]-r[1]*s[0];
@@ -1042,20 +1053,23 @@ const flechas=(pts,k,tam,tp)=>{const fz=faseTipo(tp);
 
 /* ---------- rutas de distinta corriente por el mismo pasillo: se dibujan lado a lado ---------- */
 function ladoTipos(lista,tol){const cs=lista.filter(c=>c.visible!==false&&!esCons(c)&&(c.pts||[]).length>1),seg=[];
-  cs.forEach(c=>{for(let i=1;i<c.pts.length;i++)seg.push({t:c.tipo,a:c.pts[i-1],b:c.pts[i]})});return{seg,tol}}
+  cs.forEach(c=>{for(let i=1;i<c.pts.length;i++)seg.push({t:c.tipo,a:c.pts[i-1],b:c.pts[i]})});const res=[...new Set(cs.filter(c=>esRes(c)).map(c=>c.tipo))].sort();return{seg,tol,res}}
 /* solapa: el tramo s2 corre sobre el tramo s1 (paralelo, a menos de tol y con largo compartido) */
 function solapa(a1,b1,a2,b2,tol){const dx=b1[0]-a1[0],dy=b1[1]-a1[1],L=Math.hypot(dx,dy);if(L<1)return false;const ux=dx/L,uy=dy/L,ex=b2[0]-a2[0],ey=b2[1]-a2[1],L2=Math.hypot(ex,ey);if(L2<1)return false;if(Math.abs(ux*ey-uy*ex)/L2>.12)return false;
   const dist=q=>Math.abs((q[0]-a1[0])*uy-(q[1]-a1[1])*ux),pr=q=>(q[0]-a1[0])*ux+(q[1]-a1[1])*uy;if(dist(a2)>tol||dist(b2)>tol)return false;const p1=pr(a2),p2=pr(b2);return Math.min(L,Math.max(p1,p2))-Math.max(0,Math.min(p1,p2))>tol}
 /* corrimiento de cada tramo: solo los tramos que comparten pasillo con otra corriente se corren, cada corriente a su lado */
-function desplSeg(pts,tp,lt,paso){if(!lt||pts.length<2)return pts;const ds=[];let lado=0;
+function desplSeg(pts,tp,lt,paso){if(!lt||pts.length<2)return pts;const ds=[];
+  /* residuos: cada corriente tiene su carril fijo en todo el plano (sin saltos ni cruces de colores) */
+  const ir=(lt.res||[]).indexOf(tp);if(ir>=0&&lt.res.length>1){const c=(ir-(lt.res.length-1)/2)*paso;return pts.map(q=>[q[0]-c,q[1]+c])}
   /* cada corriente va del lado del pasillo donde se la dibujó; si están casi encima, conserva el lado del tramo anterior (así no se cruzan en las esquinas) */
   for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,lat={};lat[tp]=[0];
     for(const s of lt.seg)if(s.t!==tp&&(solapa(a,b,s.a,s.b,lt.tol)||solapa(s.a,s.b,a,b,lt.tol))){const mx=(s.a[0]+s.b[0])/2-a[0],my=(s.a[1]+s.b[1])/2-a[1];(lat[s.t]=lat[s.t]||[]).push(mx*nx+my*ny)}
     const tps=Object.keys(lat);if(tps.length<2){ds.push(0);continue}
     const ml={};tps.forEach(t=>{const v=lat[t];ml[t]=v.reduce((x,y)=>x+y,0)/v.length});
     const vals=tps.map(t=>ml[t]),centro=vals.reduce((x,y)=>x+y,0)/vals.length,abre=Math.max(...vals)-Math.min(...vals);
-    let o;if(abre>=3)o=tps.slice().sort((x,y)=>ml[x]-ml[y]);else{o=tps.slice().sort();if(lado){const r=o.indexOf(tp)-(o.length-1)/2;if(r&&Math.sign(r)!==lado)o.reverse()}}
-    const r=o.indexOf(tp)-(o.length-1)/2;if(r)lado=Math.sign(r);ds.push((abre>=3?centro:0)+r*paso)}
+    /* encimadas: cada corriente siempre del mismo lado del pasillo (fijo por corriente), así una corriente es una sola línea */
+    const o=abre>=3?tps.slice().sort((x,y)=>ml[x]-ml[y]):tps.slice().sort();let r=o.indexOf(tp)-(o.length-1)/2;if(abre<3){const sg=Math.abs(dx)>=Math.abs(dy)?Math.sign(dx):Math.sign(dy);r*=sg||1}
+    ds.push((abre>=3?centro:0)+r*paso)}
   if(ds.every(d=>!d))return pts;
   const nrm=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;return[-dy/L,dx/L]};
   const L=ds.map((d,i)=>{const a=pts[i],b=pts[i+1],n=nrm(a,b);return[[a[0]+n[0]*d,a[1]+n[1]*d],[b[0]+n[0]*d,b[1]+n[1]*d]]});
@@ -1067,7 +1081,7 @@ function desplSeg(pts,tp,lt,paso){if(!lt||pts.length<2)return pts;const ds=[];le
 /* ---------- rutas unificadas: una sola línea por pasillo para las rutas del mismo tipo ---------- */
 const tolUnir=p=>p&&p.escala?(+p.unirTol||1.2)*p.escala:Math.max(12,(p&&p.w||1500)/110);
 const claveUnir=c=>c.tipo+'|'+c.color+'|'+c.cond;
-function gruposUnir(lista){const g={};for(const c of lista){if(!c.unir||c.visible===false||esCons(c)||(c.pts||[]).length<2)continue;(g[claveUnir(c)]=g[claveUnir(c)]||[]).push(c)}return Object.values(g)}
+function gruposUnir(lista){const g={};for(const c of lista){if(!(c.unir||esRes(c))||c.visible===false||esCons(c)||(c.pts||[]).length<2)continue;(g[claveUnir(c)]=g[claveUnir(c)]||[]).push(c)}return Object.values(g)}
 function redUnida(circs,tol){
   const N=[],E=new Map(),ek=(a,b)=>a<b?a+'|'+b:b+'|'+a;
   const dSeg=(q,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;let t=L2?((q[0]-a[0])*dx+(q[1]-a[1])*dy)/L2:0;t=Math.max(0,Math.min(1,t));const x=a[0]+t*dx,y=a[1]+t*dy;return{d:Math.hypot(q[0]-x,q[1]-y),t,x,y}};
@@ -1227,7 +1241,7 @@ function pintar(){
     const c=S.modo==='seguir'?S.circ[S.sel.id]:null;
     const col=c?c.color:S.modo==='pmed'?'#00695C':S.modo==='zonac'?ZCde(S.zcAct).c:S.modo==='zona'?'#2E7D32':(S.modo==='recorte'||S.modo==='quitar')?'#0D313F':tipo($('#nuevoTipo').value).c;
     const base=(c?[c.pts[c.pts.length-1]]:[]).concat(S.draft);
-    const pts=base.concat(S.cursor&&base.length?[orto(base[base.length-1],S.cursor)]:[]);
+    const pts=base.concat(S.cursor&&base.length?[orto(base[base.length-1],imanDib(S.cursor))]:[]);
     if(pts.length>1)h+=`<path d="M${pts.map(q=>q.join(',')).join('L')}" fill="none" stroke="${col}" stroke-width="${4/k}" stroke-dasharray="${8/k} ${5/k}"/>`;
     S.draft.forEach(q=>h+=`<circle cx="${q[0]}" cy="${q[1]}" r="${5/k}" fill="${col}"/>`);
   }
@@ -1491,7 +1505,7 @@ function detalle0(){
     <div class="campo">Medio o recipiente<input id="cM" value="${esc(c.medio||'')}" placeholder="Ej.: carro cerrado"></div>`}
     <div class="campo">Color<input id="cCol" type="color" value="${esc(c.color)}"></div>
     <div class="campo">Flechas<select id="cFl"><option value="si" ${c.flechas!==false?'selected':''}>Mostrar sentido</option><option value="no" ${c.flechas===false?'selected':''}>Sin flechas</option></select></div></div>
-    ${esCons(c)?'':`<div class="campo" style="background:#F4F8FA;border:1px solid var(--linea);border-radius:10px;padding:8px"><label style="display:flex;gap:6px;align-items:center;font-size:14px;color:var(--azul)"><input id="cUnir" type="checkbox" ${c.unir?'checked':''}>Unificar con las otras rutas de «${esc(tipo(c.tipo).n)}»</label><span>Donde varias rutas de este tipo pasan por el mismo pasillo se dibuja una sola línea (tronco) y las demás se le suman como ramas. Cada ruta guarda su recorrido, su largo y sus datos.</span><div class="fila" style="margin-top:6px;align-items:center"><button id="cUnirTodas" type="button"><span class="ms">merge</span>Unificar todas las de este tipo</button>${circsPlano().some(x=>x.tipo===c.tipo&&x.unir)?'<button id="cSepTodas" type="button"><span class="ms">call_split</span>Separar todas</button>':''}</div>${P().escala?`<div class="fila" style="margin-top:6px;align-items:center">Unir si están a menos de <input id="cUnirTol" inputmode="decimal" value="${String(+P().unirTol||1.2).replace('.',',')}" style="width:56px;padding:5px;border:1px solid var(--linea);border-radius:8px" aria-label="Distancia para unir en metros"> m</div>`:'<span>El plano no tiene escala: se unen las líneas que pasan muy cerca.</span>'}</div>`}
+    ${esCons(c)?'':esRes(c)?'<p class="nota" style="margin:6px 0">Rutas de residuos: las de la misma corriente se unen solas donde se juntan y siguen como una sola línea hasta el depósito; las de otra corriente van al lado. Al dibujar, los puntos se pegan a las rutas que ya están. Si quedaron torcidas o separadas, usá «Alinear rutas» en la lista de circuitos.</p>':`<div class="campo" style="background:#F4F8FA;border:1px solid var(--linea);border-radius:10px;padding:8px"><label style="display:flex;gap:6px;align-items:center;font-size:14px;color:var(--azul)"><input id="cUnir" type="checkbox" ${c.unir?'checked':''}>Unificar con las otras rutas de «${esc(tipo(c.tipo).n)}»</label><span>Donde varias rutas de este tipo pasan por el mismo pasillo se dibuja una sola línea (tronco) y las demás se le suman como ramas. Cada ruta guarda su recorrido, su largo y sus datos.</span><div class="fila" style="margin-top:6px;align-items:center"><button id="cUnirTodas" type="button"><span class="ms">merge</span>Unificar todas las de este tipo</button>${circsPlano().some(x=>x.tipo===c.tipo&&x.unir)?'<button id="cSepTodas" type="button"><span class="ms">call_split</span>Separar todas</button>':''}</div>${P().escala?`<div class="fila" style="margin-top:6px;align-items:center">Unir si están a menos de <input id="cUnirTol" inputmode="decimal" value="${String(+P().unirTol||1.2).replace('.',',')}" style="width:56px;padding:5px;border:1px solid var(--linea);border-radius:8px" aria-label="Distancia para unir en metros"> m</div>`:'<span>El plano no tiene escala: se unen las líneas que pasan muy cerca.</span>'}</div>`}
     <div class="campo">Observaciones<textarea id="cO">${esc(c.obs||'')}</textarea></div>
     <div class="fila"><button id="cSeguir"><span class="ms">timeline</span>Seguir dibujando</button><button id="cInv"><span class="ms">swap_horiz</span>Invertir sentido</button><button id="cEnd"><span class="ms">square_foot</span>Enderezar a 90°</button><button id="cDup"><span class="ms">content_copy</span>Duplicar</button><button id="cVis"><span class="ms">${c.visible===false?'visibility':'visibility_off'}</span>${c.visible===false?'Mostrar':'Ocultar'}</button><button id="cDel" class="peligro"><span class="ms">delete</span>Eliminar</button></div>`;
     if(esEmer(c))['#cC','#cH','#cF','#cR','#cM'].forEach(x=>{const e=$(x);if(e&&e.closest('.campo'))e.closest('.campo').style.display='none'});
@@ -1757,7 +1771,7 @@ svg.addEventListener('pointerdown',e=>{
   const p=aImg(e),t=e.target;
   if(['dibujo','seguir','recorte','quitar','zona','zonac'].includes(S.modo)){
     const prev=S.draft.length?S.draft[S.draft.length-1]:(S.modo==='seguir'?S.circ[S.sel.id].pts.slice(-1)[0]:null);
-    S.draft.push(orto(prev,p));pintar();return;
+    S.draft.push(orto(prev,imanDib(p)));pintar();return;
   }
   if(S.modo==='norte2'){
     S.draft.push(p);
@@ -1821,6 +1835,7 @@ svg.addEventListener('pointermove',e=>{
   if(arr.tipo==='pan'){S.v.x=arr.vx+e.clientX-arr.x;S.v.y=arr.vy+e.clientY-arr.y;pintar()}
   else if(arr.tipo==='v'){
     let q=[Math.round(p[0]),Math.round(p[1])];const c=arr.c,i=arr.i,tol=10/S.v.k;
+    if(S.orto&&!esCons(c)){const mq=iman(q,c.id);q=[Math.round(mq[0]),Math.round(mq[1])]}
     if(S.orto)for(const j of[i-1,i+1]){const n=c.pts[j];if(!n)continue;if(Math.abs(q[0]-n[0])<tol)q[0]=n[0];if(Math.abs(q[1]-n[1])<tol)q[1]=n[1]}
     c.pts[i]=q;pintar();
   }else if(arr.tipo==='m'){arr.m.x=Math.round(p[0]-arr.dx);arr.m.y=Math.round(p[1]-arr.dy);(arr.pega||[]).forEach(([c,i,ox,oy])=>{c.pts[i]=[arr.m.x+ox,arr.m.y+oy]});pintar()}
@@ -2360,6 +2375,16 @@ function repetidas(){const cs=circsPlano().filter(c=>!esCons(c)).sort((a,b)=>(a.
   for(const c of cs){const [a,b]=firmaC(c),k1=(c.cap||'')+'|'+c.tipo+'|'+a,k2=(c.cap||'')+'|'+c.tipo+'|'+b;if(vistos.has(k1)||vistos.has(k2))rep.push(c);else vistos.add(k1)}return rep}
 function depsRepetidos(){const ds=depsPlano().sort((a,b)=>(a.creado||0)-(b.creado||0)),rep=[];for(let i=0;i<ds.length;i++){const d=ds[i];const o=ds.slice(0,i).find(x=>x.tipo===d.tipo&&!rep.some(r=>r.d===x)&&Math.hypot(x.x-d.x,x.y-d.y)<25);if(o)rep.push({d,o})}return rep}
 function unirDeps(rep){rep.forEach(({d,o})=>{anotar('marcas',o.id,o);const c=new Set([...depCorr(o),...depCorr(d)]);o.corr=[...c];if(!o.serv&&d.serv)o.serv=d.serv;if(!o.dcod&&d.dcod)o.dcod=d.dcod;o.servs=[...new Set([o.servs,d.servs].join(',').split(',').map(x=>x.trim()).filter(Boolean))].join(', ');if(!o.cap||(d.cap&&S.capas[d.cap]&&!S.capas[o.cap]))o.cap=d.cap||o.cap;o.mod=Date.now();guardar('marcas',o.id);Object.values(S.circ).forEach(c=>{let ch=0;if(c.orig===d.id){c.orig=o.id;ch=1}if(c.dest===d.id){c.dest=o.id;ch=1}if(ch){c.mod=Date.now();guardar('circuitos',c.id)}});anotar('marcas',d.id,d);delete S.marc[d.id];guardar('marcas',d.id)})}
+function alinearRutas(){const pl=P();if(!pl)return 0;const cs=circsPlano().filter(c=>!esCons(c)&&(c.pts||[]).length>1);const tol=Math.max(12,pl.escala?.6*pl.escala:0);const sg=[];
+  cs.forEach(c=>{for(let i=1;i<c.pts.length;i++){const a=c.pts[i-1],b=c.pts[i],dx=Math.abs(b[0]-a[0]),dy=Math.abs(b[1]-a[1]),L=Math.hypot(dx,dy);if(L<3)continue;
+    if(dy<=Math.max(3,.08*L))sg.push({o:'h',c,i,v:(a[1]+b[1])/2,lo:Math.min(a[0],b[0]),hi:Math.max(a[0],b[0]),L});else if(dx<=Math.max(3,.08*L))sg.push({o:'v',c,i,v:(a[0]+b[0])/2,lo:Math.min(a[1],b[1]),hi:Math.max(a[1],b[1]),L})}});
+  const par=sg.map((_,i)=>i),f=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x};
+  for(let i=0;i<sg.length;i++)for(let j=i+1;j<sg.length;j++){const A=sg[i],B=sg[j];if(A.o===B.o&&Math.abs(A.v-B.v)<=tol&&Math.min(A.hi,B.hi)-Math.max(A.lo,B.lo)>-2)par[f(i)]=f(j)}
+  const gr={};sg.forEach((s,i)=>(gr[f(i)]=gr[f(i)]||[]).push(s));const nuevos=new Map();
+  for(const g of Object.values(gr)){const m=Math.round(g.reduce((t,s)=>t+s.v*s.L,0)/g.reduce((t,s)=>t+s.L,0));for(const s of g){if(!nuevos.has(s.c.id))nuevos.set(s.c.id,s.c.pts.map(q=>q.slice()));const p2=nuevos.get(s.c.id),k=s.o==='h'?1:0;p2[s.i-1][k]=m;p2[s.i][k]=m}}
+  let n=0;for(const [id,p2] of nuevos){const c=S.circ[id];if(JSON.stringify(c.pts)!==JSON.stringify(p2)){anotar('circuitos',id,c);c.pts=p2;c.mod=Date.now();guardar('circuitos',id);n++}}
+  return n}
+$('#bAlinear').onclick=()=>{const n=alinearRutas();pintar();panel();aviso(n?`${n} ruta${n>1?'s':''} alineada${n>1?'s':''}. «Deshacer» las vuelve atrás.`:'Las rutas ya estaban alineadas.')};
 $('#bRepet').onclick=()=>{const dr=depsRepetidos();if(dr.length){gAbrir('Depósitos repetidos',`<p>Hay <b>${dr.length} depósito${dr.length>1?'s':''} repetido${dr.length>1?'s':''}</b> en el mismo lugar (por ejemplo, uno para Y1 y otro para Y3). Un depósito es un solo lugar: se deja uno con todas sus corrientes y sus datos, y se borra la copia.</p><ul>${dr.map(({d,o})=>`<li>${esc(depLbl(o))} y su copia N.º ${esc(d.n)}</li>`).join('')}</ul>`,[['Cancelar',gCerrar],['<span class="ms">merge</span>Unir',()=>{unirDeps(dr);gCerrar();S.sel=null;pintar();panel();aviso('Depósitos unidos.')},true]]);return}const rep=repetidas();if(!rep.length){aviso('No hay rutas repetidas en este archivo: cada corriente tiene su recorrido una sola vez.');return}
   gAbrir('Quitar rutas repetidas',`<p>Encontré <b>${rep.length} ruta${rep.length>1?'s':''} repetida${rep.length>1?'s':''}</b>: mismo recorrido y misma corriente que otra ruta de este archivo. Se deja la primera que se dibujó y se borran estas:</p><ul>${rep.map(c=>`<li><svg class="sw" viewBox="0 0 30 12" style="width:30px;height:12px"><path d="M1 6H29" stroke="${esc(c.color)}" stroke-width="4"/></svg> ${esc(c.nombre)} <small class="nota">(${esc(tipo(c.tipo).n)})</small></li>`).join('')}</ul><p class="nota">Si una ruta es igual pero de otra corriente (por ejemplo, Y1 y Y3 por el mismo pasillo) no se toca. «Deshacer» las recupera de a una.</p>`,
    [['Cancelar',gCerrar],[`<span class="ms">delete</span>Borrar ${rep.length}`,()=>{rep.forEach(c=>{anotar('circuitos',c.id,c);delete S.circ[c.id];guardar('circuitos',c.id)});S.cmk=new Set();S.sel=null;gCerrar();pintar();panel();aviso(rep.length+' ruta'+(rep.length>1?'s repetidas borradas':' repetida borrada')+'.')},true]])};
