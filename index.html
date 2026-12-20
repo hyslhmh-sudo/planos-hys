@@ -2491,7 +2491,7 @@ function bandaEn(M,x,y,n,e,max){const lib=(X,Y)=>!M.m[Math.round(Y)*M.W+Math.rou
   for(const sg of [1,-1]){let dlt=0;while(!lib(x+n[0]*dlt*sg,y+n[1]*dlt*sg)&&dlt<.4*e)dlt++;if(dlt>=.4*e)continue;const dd=dlt*sg,xx=x+n[0]*dd,yy=y+n[1]*dd,dl=rayoPared(M,xx,yy,n[0],n[1],max),dr=rayoPared(M,xx,yy,-n[0],-n[1],max);if(dl==null||dr==null)continue;const w=dl+dr;if(w<.6*e||w>6*e)continue;if(!best||dlt<best.dlt||(dlt===best.dlt&&w<best.w))best={w,dlt,lo:-dr+dd,hi:dl+dd};if(dlt===0)break}
   return best}
 /* ---------- anclar las puntas de las rutas a los puntos ---------- */
-const marcaAncla=m=>{if(!m||m.pid!==S.pid)return false;const t=mtipo(m.tipo)||{};return !t.rg&&m.tipo!=='aqui'&&t.f!=='txt'&&t.f!=='norte'};
+const marcaAncla=m=>{if(!m||m.pid!==S.pid||(m.cap&&m.cap!==(S.cap||'')))return false;const t=mtipo(m.tipo)||{};return !t.rg&&m.tipo!=='aqui'&&t.f!=='txt'&&t.f!=='norte'};
 const esAncla=q=>!!q&&marcsPlano().some(m=>marcaAncla(m)&&Math.abs(m.x-q[0])<=2&&Math.abs(m.y-q[1])<=2);
 function marcaCerca(q,r){let mj=null,dm=r;for(const m of marcsPlano()){if(!marcaAncla(m))continue;const d=Math.hypot(m.x-q[0],m.y-q[1]);if(d<dm){dm=d;mj=m}}return mj}
 function puertaEn(M,a,b,e){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);if(L<.8*e)return 0;const d=[dx/L,dy/L],n=[-d[1],d[0]],mx=Math.round(1.6*e);let best=null;
