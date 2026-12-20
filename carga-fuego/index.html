@@ -68,12 +68,13 @@ footer img{width:260px;max-width:80%;display:block;margin:8px auto}
         <button class="chip" data-pl="PA">Planta alta</button>
       </div>
       <div class="fila" style="margin-bottom:8px">
-        <button class="chip on" data-f="rel">A relevar</button>
+        <button class="chip on" data-f="rel">Modelo y críticos</button>
         <button class="chip" data-f="pend">Pendientes</button>
         <button class="chip" data-f="todos">Todos los locales</button>
       </div>
       <input id="busca" type="search" placeholder="Buscar por número (L117), servicio o tipo" autocomplete="off">
       <p id="resumen" class="peq" style="margin:8px 0 0"></p>
+      <button class="btn" id="bNuevo" style="margin-top:8px"><span class="ms">add_location_alt</span>Cargar un local que no está en la lista</button>
     </div>
     <div class="tarjeta" id="lista" style="padding:0 12px"></div>
   </section>
@@ -136,7 +137,8 @@ footer img{width:260px;max-width:80%;display:block;margin:8px auto}
   <p>Para relevar la carga de fuego del HMH en los <b>locales modelo</b> (naranja) y en los <b>locales críticos</b> (rojo). Con lo que se carga acá, la planilla calcula sola la carga de cada tipo de local y de cada sector de incendio.</p>
   <h3>Cómo se usa</h3>
   <ol>
-    <li>Elegí la planta. La lista muestra los locales a relevar; los que ya tienen ficha aparecen con el tilde verde.</li>
+    <li>Elegí la planta. La lista muestra primero los locales modelo y críticos; con «Todos los locales» o con el buscador se puede cargar <b>cualquier local</b>. Los que ya tienen ficha aparecen con el tilde verde.</li>
+    <li>Si el local no está en la lista (nuevo, dividido o distinto del plano), tocá «Cargar un local que no está en la lista».</li>
     <li>Tocá el local (o buscalo por número, por ejemplo L117). El número es el del plano impreso.</li>
     <li>Marcá si coincide con el plano, sacá o subí hasta 5 fotos y cargá la cantidad de cada objeto con − / +.</li>
     <li>Si hay algo que no está en la lista, tocá «Agregar otro objeto», describilo y poné los kilos estimados.</li>
@@ -157,6 +159,15 @@ footer img{width:260px;max-width:80%;display:block;margin:8px auto}
   <p class="peq">Instructivo completo: <a href="https://docs.google.com/document/d/1bYzfLMPgKNR-dKGmXWnTMZQYKNh_ozwKOShdP-rsxxk/edit" target="_blank">Instructivo · Relevamiento de carga de fuego · HMH</a>. Esta herramienta complementa y no reemplaza al Servicio de HyS.</p>
 </dialog>
 
+<dialog id="dNuevo">
+  <div class="fila"><h2 style="flex:1">Local que no está en la lista</h2><button class="btn" data-cerrar>Cerrar</button></div>
+  <p class="peq">Para un local nuevo, dividido o que no figura en el plano. Si el local está en la lista, buscalo por número: cualquier local se puede cargar.</p>
+  <label>Número o nombre del local (como figura en la puerta o en el plano)<input id="nCod" placeholder="Ej.: L117-B o Depósito nuevo junto a L120"></label>
+  <label style="display:block;margin-top:8px">Tipo de uso<select id="nTipo"></select></label>
+  <label style="display:block;margin-top:8px">Servicio<input id="nServ" placeholder="Ej.: Internación general"></label>
+  <label style="display:block;margin-top:8px">Superficie aproximada en m² (si se sabe)<input id="nM2" inputmode="decimal" placeholder="Ej.: 12,5"></label>
+  <div class="fila" style="margin-top:12px"><button class="btn pri" id="nAbrir">Abrir la ficha</button></div>
+</dialog>
 <dialog id="dConex">
   <div class="fila"><h2 style="flex:1">Conexión con la planilla</h2><button class="btn" data-cerrar>Cerrar</button></div>
   <p class="peq">La configura HyS una sola vez en cada celular. Si te pasaron un enlace con la conexión incluida, no hace falta tocar nada.</p>
@@ -200,7 +211,7 @@ function pintarLista(){
   ls.sort((a,b)=>a.cod.localeCompare(b.cod));
   const rel=base.filter(l=>l.relevar!=='No'),hechos=rel.filter(hecho).length;
   $('#resumen').textContent=`${S.pl==='PB'?'Planta baja':'Planta alta'}: ${hechos} de ${rel.length} locales a relevar ya tienen ficha.`;
-  $('#lista').innerHTML=ls.length?ls.map(l=>{const h=hecho(l),t=l.relevar==='Modelo'?'<span class="tag t-mod">Modelo</span>':l.relevar.startsWith('Crítico')?'<span class="tag t-crit">Crítico</span>':'<span class="tag t-no">No se releva</span>';
+  $('#lista').innerHTML=ls.length?ls.map(l=>{const h=hecho(l),t=l.relevar==='Modelo'?'<span class="tag t-mod">Modelo</span>':l.relevar.startsWith('Crítico')?'<span class="tag t-crit">Crítico</span>':'<span class="tag t-no">Otro local</span>';
     return `<div class="loc" data-cod="${esc(l.cod)}" role="button" tabindex="0"><span class="cod">${esc(l.cod)}</span><div style="flex:1"><div>${esc(l.tipo)}</div><div class="peq">${esc(l.servicio)} · ${esc(l.sector)} · ${l.m2?String(l.m2).replace('.',','):'s/d'} m²</div></div>${h?`<span class="tag t-ok">✓ ${esc(h)}</span>`:t}</div>`}).join(''):'<p style="padding:12px">No hay locales con ese filtro.</p>';
 }
 $$('[data-pl]').forEach(b=>b.onclick=()=>{S.pl=b.dataset.pl;LS.set('pl',S.pl);pintarLista()});
@@ -209,9 +220,9 @@ $('#busca').oninput=e=>{S.q=e.target.value;pintarLista()};
 $('#lista').onclick=e=>{const d=e.target.closest('[data-cod]');if(d)abrirFicha(d.dataset.cod)};
 
 /* ---------- ficha ---------- */
-function abrirFicha(cod){
-  const l=D.locales.find(x=>x.planta===S.pl&&x.cod===cod);if(!l)return;
-  F={id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),planta:l.planta,cod:l.cod,tipo:l.tipo,coincide:'',sinAcceso:false,fotos:[],cant:{},otros:[],quien:LS.get('quien',[]),obs:''};
+function abrirFicha(cod,nuevo){
+  const l=nuevo||D.locales.find(x=>x.planta===S.pl&&x.cod===cod);if(!l)return;
+  F={id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),planta:l.planta,cod:l.cod,tipo:l.tipo,nuevo:nuevo?{servicio:l.servicio,m2:l.m2}:null,coincide:'',sinAcceso:false,fotos:[],cant:{},otros:[],quien:LS.get('quien',[]),obs:''};
   $('#fTit').textContent=`${l.cod} · ${l.planta==='PB'?'Planta baja':'Planta alta'}`;
   $('#fDatos').innerHTML=`<b>${esc(l.tipo)}</b>${l.relevar!=='No'?` · <span class="tag ${l.relevar==='Modelo'?'t-mod':'t-crit'}">${esc(l.relevar==='Modelo'?'Local modelo':'Local crítico')}</span>`:''}<br>${esc(l.servicio)} · ${esc(l.sector)} · ${l.m2?String(l.m2).replace('.',','):'s/d'} m²${l.nombre||l.dwg?'<br>En el plano: '+esc(l.nombre||l.dwg):''}${D.hechos[l.planta+'|'+l.cod]?'<br><b>Este local ya tiene una ficha del '+esc(D.hechos[l.planta+'|'+l.cod])+'.</b> Si cargás otra, anotá en observaciones si la reemplaza.':''}`;
   $('#fObjs').innerHTML=D.catalogo.filter(c=>!/^Otro/i.test(c.objeto)).map((c,i)=>`<div class="obj"><div>${esc(c.objeto)}${c.como?`<div class="peq">${esc(c.como)}</div>`:''}</div><div class="cnt"><button data-m="${i}" aria-label="Uno menos">−</button><input data-c="${i}" inputmode="decimal" value="" placeholder="0" aria-label="Cantidad de ${esc(c.objeto)}"><button data-p="${i}" aria-label="Uno más">+</button></div></div>`).join('');
@@ -229,6 +240,8 @@ $$('[data-co]').forEach(b=>b.onclick=()=>{F.coincide=b.dataset.co;$$('[data-co]'
 $('#fQuien').onchange=e=>{const c=e.target;c.parentElement.classList.toggle('on',c.checked);F.quien=$$('#fQuien input:checked').map(x=>x.value);LS.set('quien',F.quien)};
 $('#bOtro').onclick=()=>{const d=document.createElement('div');d.className='obj';d.innerHTML=`<div><input placeholder="Qué es (por ejemplo, colchoneta de goma espuma)" data-od><input placeholder="Kilos estimados por unidad" inputmode="decimal" data-ok style="margin-top:6px"></div><div class="cnt"><input data-oc inputmode="decimal" placeholder="Cant."></div>`;$('#fOtros').appendChild(d);d.querySelector('[data-od]').focus()};
 
+$('#bNuevo').onclick=()=>{const tipos=[...new Set(D.locales.map(l=>l.tipo))].filter(t=>t&&t!=='s/d').sort();$('#nTipo').innerHTML='<option value="s/d">No sé (lo define HyS)</option>'+tipos.map(t=>`<option>${esc(t)}</option>`).join('');$('#nCod').value='';$('#nServ').value='';$('#nM2').value='';$('#dNuevo').showModal()};
+$('#nAbrir').onclick=()=>{const cod=$('#nCod').value.trim();if(!cod){aviso('Escribí el número o nombre del local.');return}const m2=parseFloat($('#nM2').value.replace(',','.'))||null;$('#dNuevo').close();abrirFicha(cod,{planta:S.pl,cod,tipo:$('#nTipo').value,servicio:$('#nServ').value.trim()||'s/d',sector:'s/d',m2,relevar:'No',nombre:'',dwg:''})};
 /* ---------- fotos ---------- */
 function pintarFotos(){$('#fFotos').innerHTML=F.fotos.map((f,i)=>`<div class="f"><img src="${f.prev}" alt="Foto ${i+1}"><button class="x" data-x="${i}" aria-label="Quitar foto ${i+1}">×</button></div>`).join('')||'<span class="peq">Sin fotos todavía.</span>'}
 $('#fFotos').onclick=e=>{const i=e.target.dataset.x;if(i!=null){F.fotos.splice(+i,1);pintarFotos()}};
@@ -250,7 +263,7 @@ function armarFicha(){
   const items=Object.entries(F.cant).filter(([,v])=>+v>0).map(([objeto,cantidad])=>({objeto,cantidad}));
   $$('#fOtros .obj').forEach(d=>{const desc=d.querySelector('[data-od]').value.trim(),kg=d.querySelector('[data-ok]').value.trim(),c=d.querySelector('[data-oc]').value.trim();if(desc&&+String(c).replace(',','.')>0)items.push({objeto:'Otro (describir y estimar kg)',desc,kg:kg?String(kg).replace(',','.'):'',cantidad:String(c).replace(',','.')})});
   const quien=[...F.quien];const otro=$('#fQuienOtro').value.trim();if(otro)quien.push(otro);
-  return {id:F.id,planta:F.planta,cod:F.cod,tipo:F.tipo,coincide:F.coincide||'s/d',sinAcceso:$('#fSin').checked,relevaron:quien.join(', '),obs:$('#fObs').value.trim(),items,fotosData:F.fotos.map(f=>f.prev)};
+  return {id:F.id,planta:F.planta,cod:F.cod,tipo:F.tipo,nuevo:F.nuevo,coincide:F.coincide||'s/d',sinAcceso:$('#fSin').checked,relevaron:quien.join(', '),obs:$('#fObs').value.trim(),items,fotosData:F.fotos.map(f=>f.prev)};
 }
 $('#bGuardar').onclick=async()=>{
   const fi=armarFicha();

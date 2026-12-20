@@ -163,7 +163,18 @@ function guardarFicha(fi) {
         kg == null ? 's/d' : kg, kc == null ? 's/d' : kc, fi.relevaron || '', it.obs || '']);
     });
     if (filas.length) M.getRange(M.getLastRow() + 1, 1, filas.length, filas[0].length).setValues(filas);
-    const loc = cargar().locales.find(l => l.planta === fi.planta && l.cod === fi.cod) || {};
+    let loc = cargar().locales.find(l => l.planta === fi.planta && l.cod === fi.cod);
+    if (!loc && fi.nuevo) {
+      // local que no estaba en la lista: se agrega a LOCALES para que entre en el cálculo
+      const L = hoja('LOCALES');
+      const enc = L.getRange(1, 1, 1, L.getLastColumn()).getValues()[0].map(norm);
+      const fila = enc.map(h => h === 'PLANTA' ? fi.planta : h === 'CODIGO' ? fi.cod : h === 'M2' ? (fi.nuevo.m2 || 's/d') : h === 'SECTOR' ? 's/d' :
+        h === 'SERVICIO' ? (fi.nuevo.servicio || 's/d') : h === 'TIPO' ? (fi.tipo || 's/d') : h.indexOf('DE DONDE') === 0 ? 'agregado desde la ficha del celular: revisar' :
+        h.indexOf('RELEVAR (MODELO') === 0 ? 'Agregado' : h.indexOf('RELEVAR UNO') === 0 ? 'No' : '');
+      L.appendRow(fila);
+      loc = { planta: fi.planta, cod: fi.cod, m2: fi.nuevo.m2, tipo: fi.tipo };
+    }
+    loc = loc || {};
     const q = loc.m2 && completo ? kcal / (loc.m2 * KCAL_MADERA) : null;
     F.appendRow([ahora, fi.planta, fi.cod, fi.tipo || loc.tipo || '', fi.coincide || 's/d', fi.sinAcceso ? 'Sí' : 'No',
       (fi.fotos || []).map(f => f.url).join('\n'), fi.relevaron || '', q == null ? 's/d' : Math.round(q * 100) / 100,
