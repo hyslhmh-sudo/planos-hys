@@ -86,6 +86,13 @@ function tabla(nombre) {
   const col = (txt) => { const t = norm(txt); const i = enc.findIndex(x => x.indexOf(t) === 0); return i; };
   return { h, enc, filas: v.slice(1), col };
 }
+// marca de tiempo de una ficha (todas las filas de una misma ficha llevan la misma fecha y hora)
+function marca(x) { return x instanceof Date ? x.getTime() : String(x || ''); }
+function ultimaFicha(filas) {
+  const u = {};
+  filas.forEach(r => { if (!r[2]) return; const k = r[1] + '|' + r[2], m = marca(r[0]); if (u[k] == null || m > u[k]) u[k] = m; });
+  return u;
+}
 function num(x) {
   if (typeof x === 'number') return x;
   const s = String(x || '').replace(/\./g, '').replace(',', '.');
@@ -129,10 +136,13 @@ function cargar() {
   const detalle = {};
   const sumar = (k, o) => (detalle[k] = detalle[k] || []).push(o);
   const MU = SpreadsheetApp.getActive().getSheetByName('MUESTRAS');
-  if (MU && MU.getLastRow() > 1) MU.getRange(2, 1, MU.getLastRow() - 1, 10).getValues().forEach(r => {
+  const vMU = MU && MU.getLastRow() > 1 ? MU.getRange(2, 1, MU.getLastRow() - 1, 10).getValues() : [];
+  const ultimaMU = ultimaFicha(vMU);
+  vMU.forEach(r => {
     if (!r[2]) return;
     const kc = num(r[7]);
-    sumar(r[1] + '|' + r[2], { fecha: fecha(r[0]), origen: 'Recorrida', objeto: String(r[4]), cant: num(r[5]), kg: kc == null ? null : Math.round(kc / KCAL_MADERA * 100) / 100, quien: String(r[8] || ''), obs: String(r[9] || '') });
+    const vigente = marca(r[0]) === ultimaMU[r[1] + '|' + r[2]];
+    sumar(r[1] + '|' + r[2], { fecha: fecha(r[0]), origen: vigente ? 'Recorrida' : 'Recorrida anterior (reemplazada, no se usa)', objeto: String(r[4]), cant: num(r[5]), kg: kc == null ? null : Math.round(kc / KCAL_MADERA * 100) / 100, quien: String(r[8] || ''), obs: String(r[9] || '') });
   });
   const MB = SpreadsheetApp.getActive().getSheetByName('MOBILIARIO POR LOCAL');
   if (MB && MB.getLastRow() > 3) MB.getRange(4, 1, MB.getLastRow() - 3, 9).getValues().forEach(r => {
@@ -238,9 +248,12 @@ function recalcular() {
   // carga por local relevado: se recalcula desde MUESTRAS (así toma los kg y poderes caloríficos que se completen después)
   const M = tabla('MUESTRAS');
   const porLocal = {};
+  // vale solo la ficha más reciente de cada local: las anteriores quedan como historial en MUESTRAS
+  const ultima = ultimaFicha(M.filas);
   M.filas.forEach(r => {
     if (!r[2]) return;
     const k = r[1] + '|' + r[2];
+    if (marca(r[0]) !== ultima[k]) return;
     const obj = norm(String(r[4]).split(' · ')[0]);
     const c = cat[obj] || {};
     const cant = num(r[5]) || 0;
