@@ -24,6 +24,7 @@ const TZ = 'America/Argentina/Buenos_Aires';
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Carga de fuego')
     .addItem('Recalcular tipos y sectores', 'recalcular')
+    .addItem('Rearmar el anexo de carga de fuego por sector', 'rearmarAnexoDesdeMenu')
     .addItem('Ayuda', 'mostrarAyuda')
     .addToUi();
 }
@@ -48,6 +49,7 @@ function responder(p) {
       case 'foto': return salida({ ok: true, foto: guardarFoto(p) });
       case 'guardar': return salida({ ok: true, resultado: guardarFicha(p.ficha) });
       case 'recalcular': return salida({ ok: true, resultado: recalcular() });
+      case 'anexo': return salida({ ok: true, anexo: armarAnexo() });
     }
     return salida({ ok: false, error: 'Acción desconocida' });
   } catch (err) {
@@ -300,32 +302,223 @@ function recalcular() {
   // estimación con el mobiliario de ese local (hoja MOBILIARIO POR LOCAL)
   const cEst = L.col('CARGA ESTIMADA CON EL MOBILIARIO'), estLoc = {};
   if (cEst >= 0) L.filas.forEach(r => { const v = num(r[cEst]); if (v != null) estLoc[r[0] + '|' + r[L.col('CODIGO')]] = v; });
-  // SECTORES: Σ(carga × m²) / Σ m². Orden: carga medida del local › estimación con el mobiliario del local › promedio medido de su tipo › referencia del tipo › referencia de la tabla
-  const sec = {};
-  locs.forEach(l => {
-    const k = l.planta + '|' + l.sector, kl = l.planta + '|' + l.cod;
-    const s = sec[k] || (sec[k] = { planta: l.planta, sector: l.sector, m2: 0, m2c: 0, m2e: 0, carga: 0, n: 0, sd: 0 });
-    s.n++; if (l.tipo === 's/d') s.sd++;
-    if (!l.m2) return;
-    s.m2 += l.m2;
-    let v = q[kl];
-    if (v == null && estLoc[kl] == null) v = usar[l.tipo];
-    if (v != null) { s.carga += v * l.m2; s.m2c += l.m2; return; }
-    v = estLoc[kl] != null ? estLoc[kl] : refTipo[l.tipo] != null ? refTipo[l.tipo] : refLoc[kl];
-    if (v != null) { s.carga += v * l.m2; s.m2e += l.m2; }
-  });
+  // SECTORES: Σ(carga × m²) / Σ m², con la carga de cada local en el mismo orden que la herramienta
+  // (medida › estimación del local › promedio del tipo › valor del tipo › tabla de referencia)
+  const filas = resumenSectores(cargar().locales).map(s => [s.planta, s.sector, s.m2, s.n, s.sd, s.q == null ? 's/d' : s.q, s.riesgo, s.como]);
   const S = hoja('SECTORES');
-  const filas = Object.keys(sec).sort().map(k => {
-    const s = sec[k];
-    const con = s.m2c + s.m2e;
-    const qs = con ? s.carga / con : null;
-    const med = s.m2 ? Math.round(100 * s.m2c / s.m2) : 0, est = s.m2 ? Math.round(100 * s.m2e / s.m2) : 0;
-    const riesgo = qs == null ? 's/d' : qs <= 15 ? 'Bajo' : qs <= 60 ? 'Medio' : 'Alto';
-    const txt = med >= 100 ? 'Completo, todo medido'
-      : 'Medido ' + med + ' % de la superficie · estimado con la tabla ' + est + ' %' + (med + est < 100 ? ' · sin dato ' + (100 - med - est) + ' %' : '');
-    return [s.planta, s.sector, Math.round(s.m2 * 100) / 100, s.n, s.sd, qs == null ? 's/d' : Math.round(qs * 100) / 100, riesgo, txt];
-  });
   if (S.getLastRow() > 1) S.getRange(2, 1, S.getLastRow() - 1, 8).clearContent();
   if (filas.length) S.getRange(2, 1, filas.length, 8).setValues(filas);
   return { sectores: filas.length };
+}
+
+/* origen corto de la carga de un local, para el cálculo por sector y el anexo */
+function origenCorto(o) {
+  o = String(o || '');
+  if (o.indexOf('Medida') === 0) return 'Recorrida';
+  if (o.indexOf('Estimada') === 0) return 'Estimación del local';
+  if (o.indexOf('Promedio') === 0) return 'Promedio del tipo';
+  if (o.indexOf('Valor del tipo') === 0) return 'Valor del tipo de local';
+  return o ? 'Tabla de referencia' : 's/d';
+}
+const ORDEN_ORIGEN = ['Recorrida', 'Estimación del local', 'Promedio del tipo', 'Valor del tipo de local', 'Tabla de referencia'];
+function riesgoDe(q) { return q == null ? 's/d' : q <= 15 ? 'Bajo' : q <= 60 ? 'Medio' : 'Alto'; }
+function ordenSector(a) {
+  const m = String(a).match(/^Sector ([A-Z])(\d*)$/);
+  return m ? '0' + m[1] + (m[2] || '0') : (a === 's/d' ? '9' : '5' + a);
+}
+/** Agrupa los locales por planta y sector de incendio. */
+function resumenSectores(locs) {
+  const sec = {};
+  locs.forEach(l => {
+    const k = l.planta + '|' + l.sector;
+    const s = sec[k] || (sec[k] = { planta: l.planta, sector: l.sector, m2: 0, n: 0, sd: 0, kg: 0, m2c: 0, por: {}, locales: [] });
+    s.n++; if (l.tipo === 's/d') s.sd++;
+    s.locales.push(l);
+    if (!l.m2) return;
+    s.m2 += l.m2;
+    const oc = origenCorto(l.origen);
+    if (l.carga != null) { s.kg += l.carga * l.m2; s.m2c += l.m2; s.por[oc] = (s.por[oc] || 0) + l.m2; }
+  });
+  return Object.keys(sec).map(k => sec[k]).sort((a, b) => (a.planta === b.planta ? 0 : a.planta === 'PB' ? -1 : 1) || (ordenSector(a.sector) < ordenSector(b.sector) ? -1 : 1)).map(s => {
+    s.q = s.m2c ? Math.round(s.kg / s.m2c * 100) / 100 : null;
+    s.riesgo = riesgoDe(s.q);
+    s.m2 = Math.round(s.m2 * 100) / 100;
+    s.kg = Math.round(s.kg);
+    const partes = ORDEN_ORIGEN.filter(o => s.por[o]).map(o => o + ' ' + Math.round(100 * s.por[o] / (s.m2 || 1)) + ' %');
+    const sinDato = s.m2 ? Math.round(100 * (s.m2 - s.m2c) / s.m2) : 0;
+    if (sinDato > 0) partes.push('sin dato ' + sinDato + ' %');
+    s.como = (partes.join(' · ') || 's/d') + ' (de la superficie)';
+    return s;
+  });
+}
+
+
+/* ---------------- anexo: carga de fuego por sector de incendio ---------------- */
+// Los sectores salen de los planos «Sectores de incendio · Planta baja / Planta alta» de la herramienta Planos HyS
+// (capas mxsecihmhpb01 y mxsecihmhpa01 de la planilla de datos de los planos) y de la columna SECTOR de LOCALES.
+const PLANOS_DATOS = '1_GPvgh0zfiZsCkv-ds5n8N0ZGV_t788fa6HYb36TVKw';
+const CAPAS_SECTORES = { PB: 'mxsecihmhpb01', PA: 'mxsecihmhpa01' };
+const NOMBRE_ANEXO = 'Anexo · Carga de fuego por sector de incendio · HMH';
+const AZUL = '#0D313F', CELESTE = '#5894A7', GRIS = '#3F4A50', FONDO = '#E6EFF2', LETRA = 'Plus Jakarta Sans';
+const LOGO_HYSL = 'iVBORw0KGgoAAAANSUhEUgAAA+gAAABSCAMAAADwxA5YAAAAwFBMVEUGIlUYZG0IL0VcamIJMEZPgmgJL0UJMDozcZZLel89iKg8iKhBjaxToFpBja0A//9Qgmk5jqdLe2FMfGMAAP9Bja4A/wB/f/8rdSxRXaU+kLJDjK1YhmfX49w6Z0r///99+/uUr54IKz4Af/8GKj40ntNVqv8HKz85fpywxrk/vz8fpGhVVQBx/3G7z8P/AAAOQFY7f5tVAAB/AH//AP8AAABPg2k9iqtIdlkILkMJMUdBkbJVqqpAja4+iqlPgmnfs/lyAAAAQHRSTlMWB58KYaXPCQ31j3DPC5QBaRxbowFmAQIEBP0j/P38AQL97gJVBAOkV/0EBAMC/QFbgAMCAQD6+fz3+v4D+8zL3+anOQAAHUtJREFUeNrtXYdi6jjTlWxjUwLGJCFAkpvbd/fbr/zNCc3k/d/qnybZpoO52QU0u5fgIlkJHM3oTJFKnThxcvGi3J/AiZPN0vdJHNCdOLlYiLdfnEa/XtHzuXZ/hQsX32eMa9LnPafRr0/u7IuTS53K24z13u1to/FK4qd9B/SrkjitN5t1+OHkYpU5g3z8KiBH6aWRA/qV4Xzx9rZwSL9YmOO/XmPcGKNYoN+mvgP6Nckw/f0NpJXO3d/iLLX1dgodrg1Al1uxOv1duzX6Vck8vc8A6L87oJ8hytv5Inw92OGGXmM8XgN0WKRrB/SrAnpnBkBvXhLQz+Y7ELcr2M8+sGmR3+t1e6TS1+h1XJvfjkvSaOSLdN99yFckL2kTgD5qpg/ub/HRookjOU760NivvYsdXuv66QpwQWf3xuNNQO+mbQf09Jq4uBtcoy8uyJMeRedCKB/vz4Z2vdprUWp+WjbG/SWrfQnpDujnZHfPHypzsvWMgH5BtLs3ic7ha+CnfgMtaH1c29vX10ZjGep+kYXrjcdbgF5zQD8zlVxxid4aIdDfTgN0zd9aZX/yP76m5NOBqyiKGyhzrLmR/MDbzGeJNyjFHem0qLjszYVmwSQw7RT/s98N00laeB4NTOnSI2lwpXuWHpw3qQL0W3BsN/Sxc8QSzBG7bYt0P727XY9z06zm1uhng/Go1WxVjGn7md7PCOjJLyBh1V/ymRxouO8cpPpVv8oAINd41YeHqOnUN9Duonet3RUr/t3odH+FhSsg/RUf64B+RlQO0mitap/XA3Xy9jZrgUe9+h8/COjvH3gBWc/KA+FTaRR4X73fIrpqT0ODIIV/fMqLqEnASIWzkfRK91Pf9D4wUI7gQJl3phm8k8vfsd33fHjSVqWFDk2XoKJxiNQJnAl47J4ZA17LH1w6OJZNA62MqPMP/gBf+v67XZaLtGtFpKPGH4+3IR2BHjugnwmN9kZ0+efKcXEM9Hn1mSeYTgMMrQynEwBO5E0m0+lkEuI55cE7EPh8vCnJBDAaTKYe3j3BO6dTujiZKvoUvWnIUIrgBroFegmpEzbO4TZoFsBzI3gynoT7I+go5C9BMKFmgZ0VbFt8CAwAno1DoFHCIOlBEXULVyK+ewKdKb6LGyvuGMSLqlnuPQL64W4uP62Jgyyd+7rfjylkpv3O2Pd9xnljM9AbDPQXB/T0LELaBOi6EjaTjIHePAnQBW0eAnqAwArxBcBISPS8yTTUeDUMEbEeItVLvdAL6RQgP5LzxKkJ0BHdcA8qb2/y9etvvxH6BOh8EzULLCIDWkTj06FnnjcUjgCPcQ7y6JKH4Mb7eTT08JCBzkOj5vSs/C5ogk/9DTv2qvzt22nvlYHePniGkIiXQW70+4OU1XwNabjN+rwIdBcwcxZST++r+8WGaevtpECfBhq8Wx6iCYEVRJFCdKuUTqGVzG9VhEBSDCklM0TEjQTgBY0+8aDTyCARTfIc6DS1yBsVYeeIQDPr0FKAvxQ8cfAIJpPv6IWLSG8HMBoyLaR7C/SArZJA7ooUzlYq77iSSmcu7hj2W9dYn5c/+UHaFvz7m9bnOdIbDujnInd1DmnLKtHlc8PFjZoqPpFGJ4yy2gSIIDrRoIdTvKiNSN8rxT8QUmh5T8jmx0kgzM2CAtBTo9vDqPBR42Qx8TR1ya3Acvfo6RENRpW8bqUR8DsecUSMgHQPw5gK0CO6wbO/FzakI0/9p/KXTb8fxX77AGjA6ftgNT6mKwv3rThnoDccGXcuQI91J6tMl0sALDvST7FGnyDHFYSM4RC0MKprBDqb7sR5eWhNk7UdlYGuCKcwMZDt7k1krY2K9vv370GQss0diJ+ObewQLQWAO6+f4TGBmvLiG58YfI84H9McBxEDncZJ7yJl5g4Vou2hCho9ZYyTDQIDUdQ1LuXzURz9xxLm/P1A1r3NeO6BCl/uko33do/hvEOlO6Cfh3yT1XVWiUXTQrqfxJFOQCeeCl5UhGgxQPd4mTsl7KJyB57dKEc0uAMxvANR/oqVuwU6CXQnhJqnrEaHfrAbT4x/bARApKU2E2hhkYwT1o17mYZgfyPFR+Q/sOg4oxSB7tEoJ4WhKGyEEwKRcaqS5d61LrFjqLg1ZH2br9w2xuOdKt1FxqVnk4zSqk6XmwDY0zjStYEWgoiUXz8HeoQLdCaxiX+fTmS5K0CfIpWmCFGsNktrdKDFfoO1dqSxl7BIxgXQBcA7YOualtqk1jF2h+/F92ynw7KaiX+cZNBBpiM24gPyDii9BHQ6yyw9nY/4SoTutRCpgAo6cZDWjkwjG7zT9HC3Ye4Y7xYH9PPLOqvGolnSnTLSH04BdE8RXgHobAfTYhxpdwSe8sQQDpljXwK6MN3I3pE/LsSQuAhN5RCxgCY22qvKMyt6xB1aDgBSBrogeGIW9YD1UEh8njOwrZeKnR9FPDYYZECMAS45NPxnWfeQb0QbBB4vK3aKkIsCw+cfq9EN0NuHLtLfN1B4faTjNkB7NRDWZa+lZ1I4hIFeKe9MktHfTlN6okjGTQnfnuZVLmCIfFniTsMVL6JWgBNZoLN/Gz3cxIwJWlGjy4crdDtraVG9HtHsbPyLP57Utgp4LAJ0DHKxIxAyjpS/cPwCdFmXi+ePBkGKPJQHww0B0+30S6qqXByqVv+wOJuNkeo4eYz3EgrUcQEz6flknQGLllQl3bPFyYAuATMEJIXLWFjlMmyntDAPJ7wGjzjyPAc6NtTkMCeNDOtfhDcSZkHhncIlttgF1sYOGH3yEnpGpaMaViowbnnqnBbdgSXjAlr/Q5fEGPRpUWHW5cwTBuRfxydCC/xVYO7ykHJEV9tUVfj82nm+6PxEQEeebh2s1+h5V2EmPZf4V2t0J8eHu8+Ji8uab1R6on4qoPfzla+wVpFV1uxHj4Q2Z/e1AF1YOyK7WL0SZRZEoqd5jqBzuR+dvd9C7YdErZHmDaNgKqFtEf6B8uC2ULxx7G9XyBzif+DUp/A9CZmTvsm1rjkiD4eAil24OBpyFS6ucVwamZjua8yAPsTGrsP5l1WNfvak+7UA3TrAK7FocUoYby0I6P6pgD4kBxrAl4JdmfaGNa1hqonpFqCTJ8w0JGM4EkUfcWRsCGqZURbCLXdoE4DWFo8ZXCGqjFVvwNY2xsF4ITwVnzgJc248CA1jb+cLYuiod4/j58yIjTMdGoW0TCD2jTpT+V1VuLiuzTk7NBYVF/fv7fW9rklNbfzxtGaJfu5c3PUA3TjAK7Bod2T/Z4tkcaLSE0jEyc+odEIyXjiAJVLWcx3lDZQ94MNc8kNpUeDWsCcIWZPzIHeF55buhd82KozPdKjswJS0DLgP8zuYLvBCVE54VVU0OsGVCPRBepgfvbaRwouWgQ7e9E9fvnxaw7qfe8m4qyHjdAed6Pjv/ujFNdj/yNt3dJMjZu5+zWehC6/qBNWX9u1FLd2rtrVVxR96R2cb7zpgpiYDvMaO9P7hATNrNXK0qtE/Pf37U6MUPUPJsbV/9t0a/Sy4uMSw5RUc6Uy6Z0024E9RekKp9ZUoSuUoKj5Cq0MsjB3jW+1SqX06O2QUm7g4sJ+7G2Jfthed2FiueU30a+P5qQT0xpjS0dcE1jmgp3/H1DXMaMk6N5Uc6UK6t2Slnrod2D5KIs5Aa3cP969hTchNKv1lJW0NDfdlfY4s4Nlb7lcCdIiLI4h2smx2PIvGpDuweajYVyyDO7f34omlbRNRhItrd48o0yht19Lmy0D/9PS86mu7gDpSV7RGpyV6gnktN/XjDcjOWxHo9fUbMJ7y01FrP6VN9dc2mtF6zSe99mZTDE5J0Tr78D3mML1lZOnRbLtodKbO20eVaeQaE6vzA1j1ywr9+csK434JuzdcOtAfRMnCEh2N9huN1DtEzBy0uI7n83mRdL9JmJMrAx0utlq/vjSs1ncf86UoTQPE05e+KXd3as03SJ302+R3u77ZDU2LM3yNet2+x1Ku0t99v79SkmLZcH/+tOpCb1yCQr9ooMdGyfrpY/aWzTpsej8eOT3HQrqnaTKjn/NSdlxzBHOIfyKkcwU2U+FNmXfgnqZQNlu31cv93qpQNIKc9La5VJFTK31HUo/OIy96XpqOnmN6xlQXOtBcPI7Q7JFvnh4JMTHa3ucFp4tZrhE4fdyhnOPiuqyby/61/k57Y+CbYjJ6tTpVKbAdmLjGusy1C1Dolwz0OL3vdAjVtETPwLFGoeqPhzjSIXb2vnNfj6kwpFmbJzcZknrxSnLcyXZqUtM8iJ3LwBCEMQaOQ9GUyXOdBtaHFhSqNSkqNadMNCvVojOwN7mxwR0XmJlKoK1UplPydImQ9ybmIJLnRZKfJif4mSb+7URIF69YrdcDoGvm4nrMq0HwS1E1d2u17fRcX/qCiUKvFJkqgvrTH+BCX/KtcbCMdvtu/Z0JuMdZNlvUtY4TVOVZlhD3PhNHevzwsEch1/kQmoL2/pwzeqnuw1o/KwbNxzpZSDTOaYw8hA3FoHMMKYefMtADzPlkeBO4PAl64WQ4+51UU4PBiELVvdAmieMFzysmoHKgrYTNc40bSGTFMFeMcg0pnn0qFeMwrl2FPG1oT2pU4mSEkfrTapkrpbowJoUFNbr41UzwS7yUpr49taz/L0l96y7vzYJJLY3x0xOjGpg4LidTNt1vz31r9HVAvzPyFw3n2GdTO1U80vOoyWmpSYzVZbKsk6SPbHsnd2LX7zS0PxO4gcYDmFvSPSH/WpYDHWYSqSW3GOr4RBo9pBwxKRQZUrQr1XSRlLKY9OmULmhbgs6TLyWmkphrnG6CNaUN0GnWCDgvLVT2fp5TODU+lXJxWAQnktlBSsBCLSqOl49omFyfRodT+5DqX55+2zel1zVw7xIXZwBfiHLzcWeGnb71fpv5OGjZXgqaA2g/PQnSn1GhLxeboeXDRQD94WL2FlqSlgl5rcM+SllGi2sL/aSeNDtwab5N6vVvnAsza6o55EERaZ+kPyieFoDOoJ4nP2w8DkTTDOf7iL8b6BCFzskrEJxuilGEpGUVZ5xjCjpHv9vQeZtLDrd4VFCCCjqGKir17Wng1/Buj1PXWSMj50Y5sVPbQHNBucgUuKKMFq4Wp6QRD4mT33ZvXLxF5vAfi+/noe2s0k1Oecm/1ieejUs3DvR8Y8eDQdungJslpLdtjjtZ8F+eRZ2X/eiwQPdxSIcL/ypLh/hiLvDVUt9RVGpkD9obhtAutW+v3kanYBda9IfQVjp1XUfhV3pHJ+k8vuMzeKJeOM3C7eiq1nnjura30BuV31vnDuwjdf4U048uDiYfVb10Yc0d2MEwSeotTlcDlpz8YbhEn2NVdgBtjABFsO5OWZUQeeLY0TyHANg5+9fAhq9DR6y+mibwLns8yd5QRqMjuqAeU6BsIliYpkZ1I1SVtcgF6DrPl8FGmtPWuWhbZOo7kfJloE+EgiONrrk7j8vFKVMWjsLcJIudC0CHnL2GEw6PkcpihVzk7hRUHMGvYQLhfEOmFYDuy30Uogrn9uoR1vfzdUBHE/755tOy3T7GmLj0QvbGbt2QLG42y8K8LhbwugDZdee6OxYimxou6J78xGLbmPKOSm/kCdibjXntpPE9aHSA4A90hGfgSI+TFun7xT1K674FQi/yasUCeDGcG3ugzoY6YB8XBeljkiTMxOFrtsD+oBfb73rZkSyLdFgQMJ8WUI1Y0u2ydJ9Ope4EkWhTptqLQFemlgUXd/Y4ZzQwfdPCnPqWzSFCIvxCOomV6/g0l6kKC9MDAh3XC1hEytS/4CoypPJ3knE92J68KD0Wc1gDXo1+dpkmr3GZ1jZzcV2zcq+hex3UOWiqHKndLVJDaRikD4pAB3Pg6YmQ/sfzp9UFeqNR2yG39D++3LKsu6cg9va9ZGNvxaPC+fLD8ou9gUpGs9ksyyTlAxSfraFC5+3RquDFrTfY20g2Xtpy1jZF05tkw/PWnx0tMkZkEzq4QaAjKYd6vDWzvyMJ/hHgykiORtTjaJR3BZ2wHr8Hc99A/k+0O5p5FblmZscpo7UjGeGu6tI59VvfSuUK6z6V0jGxqGGdp3azPlWxLKgt0CMDZqjQxjnivDMTMu9Cwuf56kShGY0ufL71leFMQJYEkW30HF7XwzusJ6m5YIYOiZ8jt124jYwzOynsJVih2e+J8W6W5v/I60L9ia62d54Puvv12DClqHQJ6A1coQMjB0Hu42WcS2DcBUhPma/8Why+/TWSlUC/B6I3yCyh327xiIEu4Pf+AQDPiEVrzvbuZNSkTm4eY1oMAC0XUxULJPU0E/myOtdJlu39N9teuEK0rtSJCy2ESKOjSuUSsIA4vmCBHmnaaIG3WZHaLxpr0KOW5mlATb5OjB8dThoTYPLVw9IXaAJQTJwiW4GKzFPKupSk8WhsvPUSd0RWgI7VC7Tzplv2Y7HVoPb8bvq9d6n7arxqferiXf+f/+LbzooW+Op80bA4N0jvGp1ugE6g/mM1VsbExf2tZXWTWDzVkGr09s/wruo3s7IsKSVzLiO9JDouv2NUum253Wjp8G00Wy8Ztx2tefZGMX1lI+4bJ6aRzAYjvIyr6Bsc90JwmZAmB/9afbH/hJElesErgA6T7rAwp5kDoDrXdbNEWCTAvd/PaGqa7Z6UdiTRaQAqoTIy1rXR7uFDypDV+QXCljalGDEQ1Wh+sq1DsqeRP2egY4M7rh5pgC7lrKhaJRePkEU8b7ZCradSyoqrVGOVGgC6mP5aityVPHzpcgpJ7ZBvcLdn9zeUuLh/DWxyebvI1rUP69iQef1/MJUHQH9Chb55b/QLkJpKEwgrWZFms3QAwq/0zr7tNDt8CP/yZs1m4aDT7KyX+6Xu6U7btLOH5LfKkPAnrrlNl49IoBm0oc2NSAQY3jNJDnMKcQK4qhf7eo35AHdznA1EyqNiB30ulWYWqNAfzRKgBVsqg6d9USAjtshNc3sMhmbMKvJbcQU4glP49StsfQ4AkxpznscK3mj0MPBoD5UpN8JrHNQCnvCvUshZjP2Ii8GzH53X+lqTh55MBSEIqFwN2QZcl+arJ7E4obKl5FDrk60Bb81DNuSRve8ttRRW1e9ivMvKvP9nXqS9W2DlYXPUnf3xCt20AW4FCkmZTgDoz8+r6vwWh1GQ8tEeUvx1Vs7sENLI78dJ/izTQ81Xl+pck0oRdjWOrnBgzjLKXyMyrfn4iERakjw+1uENvNQfh/U6nuFXFGDN4gdKZpktFibJ9YFZ9gQmEqbhYIIhGh3i6B6HQ3YioCQ/4KAO/37Q4XCIF+vQ/a7EGlyS/ycvNyWlYoMh7brIKt0zi3OP7e3I0GHTCTPh5lrsSaCb7H2mTcPUknHcnSItHirlWRPCbMhKwXiR0P1kMMCsY/r5Tjwd2Q8FB9+GjwRLV/k63y0FaA70ApGfZcCvAzxFuSjdglUOFjfpYKHlmKirdZmYSzX6kAq+JeyIomf9wtk2+dNp2xUMjPXtvunjmzUKvferY9L8aDAY4EoLhhv5/wTXWqT/53/pUjSgXwIu+3CBkhz8AZ2J0AcnzbDhQEeaft2IpeS3hT/lYAC3+zgKSNr4/PB5u9cXv6HFwweU4brD4S43Mty8dA+dIeF+Hh5KPx/W9PBATXYMGXzVcVyvNzPZQ+kulsV10+SV7zVZJMPPRm+bsDooTDUioD9y6Ey9sH/6SbxrFMQuca0QZg6fIlRmgkhyDacpIo7ehoQajRdgRtB0GgPXPQqB17TBE5yCOyhaPRB4aembe8crHOuOQesa3v9XahpwBL1tbSrCaR4e7awOI9Mcio9c3I5Y91gflLcG3t++Lf6K9np/YICO2ykRXjkatu8fkMlGaSoQdIM7qkrfT6sKvWFicPpLBSXj/vpiM32Sv204+GWnqcbxkJQ4LbF/xlz0mZNbICI2/hZvEpgh4QV/xqDrE0ut845OUIFiRKE4ScqJr3U931JpTqL1CnF78U476sUoff0C+GDnOODdf+EYHYw0sI/8/FPZ3/fzy+fPaVSvmwd8fqDGpXIv81yjJhiJ8PPlBTA+1MXyU7rYQNvs04cXkzSjy/Vv8OBB69OW4k+LkTMQuNLP/WvkQK/Fq0Fr68EG+MSPExbnPhFwSO35UVsYvacvoNDLKv3WTwcXBQV1+buoIkNGES9x/I2M8AUWkEP3+l6bM8I3pJ6r9ESSZJhP08PFabZQ3pGbmlYt0HJgzTZdaFY+2JU7f0qoD3BLY8Ouk/YWHVzzjWYfHDF7SOFoaGz4elTor8tmu586oJ8V0n/6HfSpYbpJPBcWjfW6PqS2jF3px/gdSISme8wqbufmZNeU0321RV5AWYt/bSXoff8OrZFQg1mE3o6/PK+oc//SqgVdfoWZb3eP4EHsJDEDloJXC0ls+3077uriRKPwdi4HO+oIH39feRs2J5tVsHjfTdxrLfesv/pp/6i5Q1JcjGEwfv530Yfe6KXnXsT9OktJASzv77msTGFPpeygjRw4RdXs3BZT2DscMNCTNHaA/FUi8a9SElILwjVyasdukxSlxvHeay9T7q+ozrWfOqCfa6WZlKvBtox7/OaguuxGpRsrfb7g0u4YQ3PjgP4r5UUXyraZ/HPm4o5VvLRQp5iy2wYq9OcSzFP/Ev+MV1EcUs/ncWELhmO2T/5sktEf+Aj9azeP/oJKzXxzcPyV++CiSq9FulBoott7rbRlefwv7BTZd0T388349Ylh3rtQmF9PFVhb9g2DbMHfBkv0gww/P04g/A2c8cUdnpLk7QNIdye9Wld2LdZMu+NODo2DC7wvVYAlPxsUkPoClDvUnnhtIMwHF4rzKwM6fFNuMK6eMlv8A/9QCdSOSw3QWxQxQ6T7vQP6Ryp4uzfTUaR7Ye0/uOUqE89fxmgfIMwvVZ1fH9AhmpUydLKb4aEL6zhdrgWZPbbYnPcd/n4tuNvt8r4rx2zCtmah3mPTHf5vINWuL/lzvDKgzwXoYG8fTNnqn/PYzhcUS3tP6/a64+I+csVey/dPTqsS+r7svXbbiw4Io3VAP4990gno1YJcZF/VJsfZ3f2dfsO7/Upp/pKNZT4W6L3K3m5S6uPxhRvtVwl0Dn3PLH1+tGAeOvnjR5W5uLtLD7eJ41O61YtlI6v2Bsa637sGmF8d0HUqVWAq2tuyDVvRtV4pmL0oVDjTVtfkmplcMFPp7VIvFeS0RTltuc5C//Viec/8zUqH5WZrHlmv6103nVajtwtZLifJnEmvgmO5MqBz/hrkllfMw2dHugB9WG1M9c6NLZu5WKyp1LlatuJma3mLXZUvbPXNU0ppqOXxdU7IYsQ2tfT9NPDs+9dBpV6bey1Vi1P4vud51bmkmmIZmorSxQJdUhkrl9Vam5tL6WU7qnDOyv1mKxU/96/Nl4+CCpBl+S+SPwBDinR8Yv8acXEvjpt0QN8k3zgPrVUZ6KZyzWJYdTHRyVZr5r6do2we9SmVZiRAv73AzBMH9PR0tDsBvV5xfQdAz0wo7beKi8T7jMpq7lMWM1uqwLliCBTKeRarWe/udrR8IhP9bEtwzt5KVwvPyUpHo6WiohkW4D0d32hp964DugP6VoS+ncCWfDBVJ08RALtxl4flDSCaa8SezG9Yf3t+aC6u673VLDYrXmi1ymc3jGr57H+3Wr+nJ81mq52Qi3NAv1yJWk3YblFVJvWkrnR10t2F2xyTtvruYO6Ann5AWIop6J5UVywP88uWYXpS/5pvK844cUDfIsP4FBvIRjes0uvnGF+WnrOD1JclukslckBPP4K9H73tXWLSyQkFq8vgLqcO6A7o6Uew9zOuPOfWih+t0m/Nbi1OHNA/gL2fnSQuzsnBi3QCuk777m/hgP4B2TG/v53CIe8kPYp2v3VxcQ7oHyF19q8t6u5P8eES9Wo1N706oH9UdgznqLqVohMH9MsV2DOEge5U+l9gvfsu+tUBPf2o6nMtCP92S3QnDujphQfH/d5y6tyJA/o1bADjomWcOKBfuvhzZ7c7cUB34sTJ30X+H1wKm//WzTznAAAAAElFTkSuQmCC';
+
+function rearmarAnexoDesdeMenu() {
+  const r = armarAnexo();
+  SpreadsheetApp.getUi().alert('Anexo rearmado', 'Quedó al día en el mismo documento:\n' + r.url, SpreadsheetApp.getUi().ButtonSet.OK);
+}
+
+/** Lee los nombres de los sectores dibujados en los planos de sectores de incendio. */
+function sectoresDelPlano() {
+  const out = { PB: {}, PA: {} };
+  try {
+    const h = SpreadsheetApp.openById(PLANOS_DATOS).getSheetByName('capas');
+    const v = h.getDataRange().getValues();
+    const enc = v[0].map(norm), cId = enc.indexOf('ID'), cJ = enc.findIndex(x => x.indexOf('DATOS') === 0);
+    v.slice(1).forEach(r => {
+      const pl = Object.keys(CAPAS_SECTORES).find(k => CAPAS_SECTORES[k] === r[cId]);
+      if (!pl) return;
+      const d = JSON.parse(r[cJ] || '{}');
+      (d.sombs || []).forEach(x => {
+        const m = String(x.n || '').split(' · ');
+        out[pl][m[0]] = m.slice(1).join(' · ');
+      });
+    });
+  } catch (e) { /* si no se puede leer el plano, el anexo sale igual con los sectores de LOCALES */ }
+  return out;
+}
+
+function armarAnexo() {
+  recalcular();
+  const d = cargar();
+  const secs = resumenSectores(d.locales);
+  const desc = sectoresDelPlano();
+  const ahora = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm');
+  const nPlanta = { PB: 'Planta baja', PA: 'Planta alta' };
+  const miles = t => t.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const n2 = x => { if (x == null) return 's/d'; const f = Number(x).toFixed(2).split('.'); return miles(f[0]) + ',' + f[1]; };
+  const n0 = x => x == null ? 's/d' : miles(String(Math.round(x)));
+  const nomSec = s => s === 's/d' ? 'Fuera de los sectores del plano' : s;
+
+  // documento: siempre el mismo (así el enlace no cambia); se vacía y se vuelve a armar
+  const props = PropertiesService.getScriptProperties();
+  let doc = null;
+  const id = props.getProperty('ANEXO_DOC');
+  if (id) { try { doc = DocumentApp.openById(id); } catch (e) { doc = null; } }
+  if (!doc) {
+    doc = DocumentApp.create(NOMBRE_ANEXO);
+    try {
+      const f = DriveApp.getFileById(doc.getId());
+      const padre = DriveApp.getFileById(SpreadsheetApp.getActive().getId()).getParents();
+      if (padre.hasNext()) f.moveTo(padre.next());
+    } catch (e) { }
+    props.setProperty('ANEXO_DOC', doc.getId());
+  }
+  const body = doc.getBody();
+  body.clear();
+  body.setPageWidth(595.3).setPageHeight(841.9).setMarginTop(56).setMarginBottom(56).setMarginLeft(62).setMarginRight(56);
+  const base = {}; base[DocumentApp.Attribute.FONT_FAMILY] = LETRA; base[DocumentApp.Attribute.FONT_SIZE] = 10; base[DocumentApp.Attribute.FOREGROUND_COLOR] = GRIS;
+  body.setAttributes(base);
+
+  // pie con el logo de HySL (se pone una sola vez; si se agregan números de página, quedan)
+  let pie = doc.getFooter() || doc.addFooter();
+  if (!pie.getText().trim() && pie.getImages().length === 0) {
+    const pp = pie.getParagraphs()[0] || pie.appendParagraph('');
+    const img = pp.appendInlineImage(Utilities.newBlob(Utilities.base64Decode(LOGO_HYSL), 'image/png', 'hysl.png'));
+    const w = 300; img.setWidth(w).setHeight(Math.round(w * 82 / 1000));
+    pp.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+  }
+  let cab = doc.getHeader() || doc.addHeader();
+  cab.clear();
+  const c1 = cab.getParagraphs()[0] || cab.appendParagraph('');
+  c1.setText('Hospital María Humphreys · Servicio de Higiene y Seguridad Laboral').setAlignment(DocumentApp.HorizontalAlignment.RIGHT);
+  c1.editAsText().setFontFamily(LETRA).setFontSize(8).setForegroundColor(CELESTE);
+
+  const parr = (t, o) => {
+    o = o || {};
+    const p = body.appendParagraph(t);
+    p.setLineSpacing(o.ls || 1.5).setSpacingAfter(o.after == null ? 6 : o.after).setSpacingBefore(o.before || 0);
+    p.setAlignment(o.al || DocumentApp.HorizontalAlignment.JUSTIFY);
+    const tx = p.editAsText(); tx.setFontFamily(LETRA).setFontSize(o.tam || 10).setForegroundColor(o.color || GRIS).setBold(!!o.neg);
+    return p;
+  };
+  const titulo = (t, nivel) => {
+    const p = parr(t, { tam: nivel === 1 ? 13 : 11, color: nivel === 1 ? AZUL : CELESTE, neg: true, before: nivel === 1 ? 14 : 10, after: 4, ls: 1.15, al: DocumentApp.HorizontalAlignment.LEFT });
+    p.setHeading(nivel === 1 ? DocumentApp.ParagraphHeading.HEADING1 : DocumentApp.ParagraphHeading.HEADING2);
+    p.editAsText().setFontFamily(LETRA).setFontSize(nivel === 1 ? 13 : 11).setForegroundColor(nivel === 1 ? AZUL : CELESTE).setBold(true);
+    return p;
+  };
+  const tabla = (enc, filas, anchos, total) => {
+    const t = body.appendTable([enc].concat(filas));
+    t.setBorderColor('#B8CCD4').setBorderWidth(0.5);
+    for (let i = 0; i < t.getNumRows(); i++) {
+      const row = t.getRow(i);
+      for (let j = 0; j < row.getNumCells(); j++) {
+        const c = row.getCell(j);
+        c.setPaddingTop(2).setPaddingBottom(2).setPaddingLeft(4).setPaddingRight(4);
+        if (anchos && anchos[j]) c.setWidth(anchos[j]);
+        const p = c.getChild(0).asParagraph();
+        p.setLineSpacing(1).setSpacingAfter(0).setAlignment(DocumentApp.HorizontalAlignment.LEFT);
+        const tx = p.editAsText(); tx.setFontFamily(LETRA).setFontSize(8).setForegroundColor(i === 0 ? '#FFFFFF' : GRIS).setBold(i === 0 || (total && i === t.getNumRows() - 1));
+        if (i === 0) c.setBackgroundColor(AZUL);
+        else if (total && i === t.getNumRows() - 1) c.setBackgroundColor(FONDO);
+      }
+    }
+    body.appendParagraph('').setSpacingAfter(2);
+    return t;
+  };
+
+  // portada breve
+  parr('Plan de Autoprotección · Anexo', { tam: 9, color: CELESTE, neg: true, after: 2, al: DocumentApp.HorizontalAlignment.LEFT, ls: 1.15 });
+  const t0 = parr('Carga de fuego por sector de incendio', { tam: 18, color: AZUL, neg: true, after: 2, al: DocumentApp.HorizontalAlignment.LEFT, ls: 1.15 });
+  t0.setHeading(DocumentApp.ParagraphHeading.TITLE); t0.editAsText().setFontFamily(LETRA).setFontSize(18).setForegroundColor(AZUL).setBold(true);
+  parr('Hospital María Humphreys (HMH) · Trelew, Chubut', { tam: 11, color: CELESTE, after: 8, al: DocumentApp.HorizontalAlignment.LEFT, ls: 1.15 });
+  parr('Armado el ' + ahora + ' con los datos de la planilla «CARGA DE FUEGO · Sistema HyS». Este anexo se rearma desde la herramienta «Carga de fuego HyS» cada vez que se pide, por lo que refleja lo cargado hasta ese momento; vale la fecha más reciente.', { tam: 9 });
+
+  // 1. método
+  titulo('1. Método de trabajo', 1);
+  parr('Los sectores de incendio son los dibujados en los planos «Sectores de incendio · Planta baja» y «Sectores de incendio · Planta alta» de la herramienta Planos HyS. Cada local del plano base tiene asignado su sector; los que quedan fuera de los bloques del plano (circulaciones generales, ascensores, patios y locales exteriores) se agrupan aparte al final de cada planta.');
+  parr('La carga de fuego se expresa en kilogramos de madera equivalente por metro cuadrado: Qf = Σ (masa × poder calorífico) / (superficie × 4.400 kcal/kg). La carga de un sector es el promedio de sus locales ponderado por la superficie: Qs = Σ (Qf del local × m² del local) / Σ m².');
+  parr('Para cada local se toma el mejor dato disponible, en este orden: 1) lo medido en la recorrida con la ficha del celular (vale la ficha más reciente de cada local); 2) la estimación hecha para ese local con su mobiliario y equipamiento; 3) el promedio medido de los locales del mismo tipo; 4) el valor de referencia del tipo de local; 5) la tabla de referencia bibliográfica. La columna «Origen» de cada tabla indica cuál se usó.');
+  parr('Para la lectura del resultado se usan los rangos de carga de fuego del Anexo VII del Decreto 351/79 (hasta 15, de 16 a 30, de 31 a 60, de 61 a 100 y más de 100 kg/m²), y la planilla resume el nivel como bajo (hasta 15), medio (de 15 a 60) o alto (más de 60 kg/m²).');
+  parr('Marco normativo: Ley 19.587 de Higiene y Seguridad en el Trabajo; Decreto 351/79, capítulo 18 (protección contra incendios) y Anexo VII (definición de carga de fuego y condiciones según su valor); Resolución SRT 905/2015 (funciones del Servicio de Higiene y Seguridad).', { tam: 9 });
+
+  // 2. resumen
+  titulo('2. Resumen por sector', 1);
+  const filasR = secs.map(s => [nPlanta[s.planta] || s.planta, nomSec(s.sector), n2(s.m2), String(s.n), n2(s.q), s.riesgo, s.como]);
+  tabla(['Planta', 'Sector de incendio', 'Superficie (m²)', 'Locales', 'Carga de fuego (kg/m²)', 'Nivel', 'Origen del dato'], filasR, [52, 92, 58, 40, 60, 40, 130]);
+  const conQ = secs.filter(s => s.q != null && s.sector !== 's/d');
+  if (conQ.length) {
+    const mx = conQ.reduce((a, b) => b.q > a.q ? b : a);
+    parr('El valor más alto corresponde al ' + mx.sector + ' de la ' + (nPlanta[mx.planta] || mx.planta).toLowerCase() + ', con ' + n2(mx.q) + ' kg/m² (nivel ' + mx.riesgo.toLowerCase() + ').');
+  }
+
+  // 3. detalle
+  titulo('3. Detalle por sector', 1);
+  ['PB', 'PA'].forEach(pl => {
+    const delPl = secs.filter(s => s.planta === pl);
+    if (!delPl.length) return;
+    titulo(nPlanta[pl], 2);
+    delPl.forEach(s => {
+      const pt = parr(nomSec(s.sector) + (desc[pl] && desc[pl][s.sector] ? ' · ' + desc[pl][s.sector] : ''), { neg: true, color: AZUL, before: 6, after: 2, ls: 1.15, al: DocumentApp.HorizontalAlignment.LEFT });
+      parr('Superficie ' + n2(s.m2) + ' m² · ' + s.n + ' locales · carga de fuego ' + n2(s.q) + ' kg/m² (nivel ' + String(s.riesgo).toLowerCase() + ') · ' + n0(s.kg) + ' kg de madera equivalente en total.', { tam: 9, after: 4 });
+      const filas = s.locales.slice().sort((a, b) => (b.carga || 0) * (b.m2 || 0) - (a.carga || 0) * (a.m2 || 0)).map(l => [
+        l.cod, (l.nombre || l.servicio || 's/d') + (l.tipo && l.tipo !== 's/d' ? ' (' + l.tipo + ')' : ''), n2(l.m2), n2(l.carga),
+        l.carga != null && l.m2 ? n0(l.carga * l.m2) : 's/d', origenCorto(l.origen)]);
+      filas.push(['Total', '', n2(s.m2), n2(s.q), n0(s.kg), '']);
+      tabla(['Local', 'Nombre (tipo de local)', 'm²', 'kg/m²', 'kg madera eq.', 'Origen'], filas, [36, 210, 44, 40, 56, 86], true);
+    });
+  });
+
+  // 4. pendientes
+  const sinM2 = d.locales.filter(l => !l.m2), sinQ = d.locales.filter(l => l.m2 && l.carga == null);
+  titulo('4. Datos que faltan', 1);
+  if (!sinM2.length && !sinQ.length) parr('Todos los locales tienen superficie y carga de fuego.');
+  if (sinM2.length) parr('Locales sin superficie en el plano (no entran en el cálculo): ' + sinM2.map(l => l.planta + ' ' + l.cod + (l.nombre ? ' (' + l.nombre + ')' : '')).join('; ') + '.');
+  if (sinQ.length) parr('Locales sin dato de carga de fuego: ' + sinQ.map(l => l.planta + ' ' + l.cod).join('; ') + '.');
+  const rec = d.locales.filter(l => origenCorto(l.origen) === 'Recorrida').length;
+  parr('Locales con recorrida cargada: ' + rec + ' de ' + d.locales.length + '. A medida que se carguen fichas en la herramienta, el anexo se actualiza al rearmarlo.');
+
+  doc.setName(NOMBRE_ANEXO);
+  doc.saveAndClose();
+  return { url: 'https://docs.google.com/document/d/' + doc.getId() + '/edit', fecha: ahora, sectores: secs.length };
 }

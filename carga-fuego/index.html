@@ -71,6 +71,7 @@ footer img{width:260px;max-width:80%;display:block;margin:8px auto}
     <div class="inicio">
       <button class="grande g-rojo" id="iCargar"><span class="ms">add_location_alt</span><span>Cargar un local<small>Elegís planta baja o alta y el local, y cargás lo que hay.</small></span></button>
       <button class="grande g-celeste" id="iVer"><span class="ms">visibility</span><span>Ver lo que ya cargamos<small>Los locales con datos, su carga de fuego y el día de carga.</small></span></button>
+      <button class="grande" style="background:#1F5568" id="iAnexo"><span class="ms">description</span><span>Anexo por sector de incendio<small>Arma de nuevo el anexo de carga de fuego por sector con lo cargado hasta hoy.</small></span></button>
       <button class="grande g-azul" id="iAyuda"><span class="ms">help</span><span>Ayuda<small>Cómo se usa, qué se cuenta y preguntas frecuentes.</small></span></button>
     </div>
     <p id="iResumen" class="peq" style="text-align:center;margin-top:14px"></p>
@@ -164,6 +165,11 @@ footer img{width:260px;max-width:80%;display:block;margin:8px auto}
   <div>Marco: Ley 19.587; Dto. 351/79, cap. 18 y Anexo VII; Res. SRT 905/2015.</div>
 </footer>
 
+<dialog id="dAnexo">
+  <div class="fila"><h2 style="flex:1">Anexo por sector</h2><button class="btn" data-cerrar>Cerrar</button></div>
+  <p id="anxTxt">Se vuelve a armar el anexo «Carga de fuego por sector de incendio» del HMH con todo lo cargado hasta ahora (recorridas, estimaciones y referencias). Es siempre el mismo documento, así el enlace no cambia.</p>
+  <div class="fila" style="gap:8px;flex-wrap:wrap"><button class="btn pri" id="anxArmar">Rearmar el anexo</button><a class="btn oculto" id="anxAbrir" target="_blank" rel="noopener">Abrir el anexo</a></div>
+</dialog>
 <dialog id="dAyuda">
   <div class="fila"><h2 style="flex:1">Ayuda</h2><button class="btn" data-cerrar>Cerrar</button></div>
   <h3>Para qué sirve</h3>
@@ -184,6 +190,8 @@ footer img{width:260px;max-width:80%;display:block;margin:8px auto}
   <p>Al lado de cada local se ve su carga de fuego en kg de madera por m² y el riesgo: <b>bajo</b> (verde, hasta 15), <b>medio</b> (amarillo, de 15 a 60) o <b>alto</b> (rojo, más de 60). Al abrir la ficha se ve cómo se obtuvo ese valor y todo lo que está cargado para el local, con el día de carga: lo relevado con el celular y la estimación de HyS. Ese valor sale, en este orden, de lo medido en la recorrida, de lo estimado con el mobiliario cargado, del promedio de los locales del mismo tipo o de la tabla de referencia.</p>
   <h3>Sin señal</h3>
   <p>Si no hay conexión, la ficha queda guardada en el celular y aparece el ícono de nube arriba. Cuando vuelva la señal, tocalo para enviarla. No hace falta volver a cargarla.</p>
+  <h3>Anexo de carga de fuego por sector</h3>
+  <p>En el inicio, el botón <b>«Anexo por sector de incendio»</b> arma de nuevo el documento del anexo con lo cargado hasta ese momento: un resumen por sector (superficie, locales, carga de fuego en kg de madera por m² y nivel) y una tabla por sector con cada local, su carga y de dónde sale el dato (recorrida, estimación del local, promedio del tipo o tabla de referencia). Los sectores son los de los planos «Sectores de incendio» de la herramienta Planos HyS. Es siempre el mismo documento: cada vez que se rearma queda al día y el enlace no cambia. También se puede rearmar desde la planilla, en el menú «Carga de fuego».</p>
   <h3>Preguntas frecuentes</h3>
   <p><b>¿Y si el local está cerrado?</b> Tildá «Sin acceso», anotá el motivo y guardá. Se coordina otro día o se elige otro local modelo.</p>
   <p><b>¿Y si el local modelo está vacío o en obra?</b> No sirve como modelo: anotalo en observaciones y avisá a HyS.</p>
@@ -290,6 +298,12 @@ $('#vMod').onclick=()=>{const cod=$('#vTit').dataset.cod;const l=D.locales.find(
 $('#iCargar').onclick=()=>irLista('cargar');
 $('#iVer').onclick=()=>irLista('ver');
 $('#iAyuda').onclick=()=>$('#dAyuda').showModal();
+$('#iAnexo').onclick=()=>$('#dAnexo').showModal();
+$('#anxArmar').onclick=async()=>{const b=$('#anxArmar');b.disabled=true;b.textContent='Armando… (puede tardar un minuto)';
+  try{const j=await api({accion:'anexo'});const a=$('#anxAbrir');a.href=j.anexo.url;a.classList.remove('oculto');
+    $('#anxTxt').textContent='Listo: el anexo quedó al día ('+j.anexo.fecha+'). Tocá «Abrir el anexo».'}
+  catch(e){$('#anxTxt').textContent='No se pudo armar el anexo: '+e.message}
+  finally{b.disabled=false;b.textContent='Rearmar el anexo'}};
 
 /* ---------- ficha ---------- */
 function abrirFicha(cod,nuevo){
