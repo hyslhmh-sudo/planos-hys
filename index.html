@@ -998,11 +998,11 @@ async function callesDesdeMapa(p,manual){
   if(manual)aviso('Buscando las calles en el mapa…');
   try{
     const q=`[out:json][timeout:25];way(around:${R},${c[0]},${c[1]})[highway][name];out geom;`;
-    const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q)});const j=await r.json();
+    let j=null;for(const u of ['https://overpass-api.de/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter']){try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q)});if(!r.ok)continue;j=await r.json();break}catch(e){}}if(!j)throw new Error('sin respuesta');
     const cx=p.w/2,cy=p.h/2,mej={};
-    for(const w of j.elements||[]){if(!w.geometry||/footway|path|cycleway|steps|corridor/.test(w.tags.highway||''))continue;const n=w.tags.name;const pts=w.geometry.map(g=>pixDeGeo(p,g.lat,g.lon)).filter(Boolean);
+    for(const w of j.elements||[]){if(!w.geometry||/footway|path|cycleway|steps|corridor/.test(w.tags.highway||''))continue;const n=String(w.tags.name).replace(/\s*\((N|S|E|O|Norte|Sur|Este|Oeste)\)\s*$/i,'').trim();const pts=w.geometry.map(g=>pixDeGeo(p,g.lat,g.lon)).filter(Boolean);
       for(let i=1;i<pts.length;i++){const [a,b]=[pts[i-1],pts[i]],dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1;let t=((cx-a[0])*dx+(cy-a[1])*dy)/L2;t=Math.max(0,Math.min(1,t));const q2=[a[0]+t*dx,a[1]+t*dy],d=Math.hypot(q2[0]-cx,q2[1]-cy);if(!mej[n]||d<mej[n].d)mej[n]={d,x:q2[0],y:q2[1],a:Math.atan2(dy,dx)*180/Math.PI}}}
-    const nuevas=Object.entries(mej).sort((a,b)=>a[1].d-b[1].d).slice(0,6).map(([n,v],i)=>({id:'kmap'+Date.now().toString(36)+i,n,x:Math.round(v.x),y:Math.round(v.y),a:((Math.round(v.a)%180)+180)%180,auto:true}));
+    const nuevas=Object.entries(mej).sort((a,b)=>a[1].d-b[1].d).slice(0,5).map(([n,v],i)=>({id:'kmap'+Date.now().toString(36)+i,n,x:Math.round(v.x),y:Math.round(v.y),a:((Math.round(v.a)%180)+180)%180,auto:true}));
     if(!nuevas.length){if(manual)aviso('No se encontraron calles con nombre cerca de este edificio.');editarPlano({callesAuto:Date.now()});return false}
     const viejas=(p.calles||[]).filter(c=>!c.auto&&!nuevas.some(x=>x.n.toLowerCase()===String(c.n||'').toLowerCase()));
     editarPlano({calles:viejas.concat(nuevas),callesAuto:Date.now()});pintar();try{panel()}catch(e){}
