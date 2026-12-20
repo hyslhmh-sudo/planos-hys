@@ -430,7 +430,8 @@ function armarAnexo() {
   let cab = doc.getHeader() || doc.addHeader();
   cab.clear();
   const c1 = cab.getParagraphs()[0] || cab.appendParagraph('');
-  c1.setText('Hospital María Humphreys · Servicio de Higiene y Seguridad Laboral').setAlignment(DocumentApp.HorizontalAlignment.RIGHT);
+  c1.setText('Hospital María Humphreys · Servicio de Higiene y Seguridad Laboral');
+  c1.setAlignment(DocumentApp.HorizontalAlignment.RIGHT);
   c1.editAsText().setFontFamily(LETRA).setFontSize(8).setForegroundColor(CELESTE);
 
   const parr = (t, o) => {
