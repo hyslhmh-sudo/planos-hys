@@ -560,7 +560,7 @@ function armarAnexo() {
       const oc = origenCorto(l.origen), det = d.detalle[l.planta + '|' + l.cod] || [];
       const usar = oc === 'Recorrida' ? det.filter(x => x.origen === 'Recorrida') : oc === 'Estimación del local' ? det.filter(x => x.origen === 'Estimación') : [];
       if (usar.length) usar.forEach(x => sumar(String(x.objeto).replace(/^Otro \(describir y estimar kg\) · /, ''), x.cant, x.kg));
-      else sumar('Contenido tipo de «' + l.tipo + '»', 1, l.carga * l.m2, 'locales');
+      else sumar(l.tipo && l.tipo !== 's/d' ? 'Contenido tipo de «' + l.tipo + '»' : 'Locales sin tipo asignado (valor de referencia)', 1, l.carga * l.m2, 'locales');
     });
     return Object.keys(g).map(k => g[k]).sort((a, b) => b.kg - a.kg);
   };
