@@ -295,6 +295,9 @@ dialog p,dialog li{font-size:14px}
   <div class="campo">Qué querés imprimir<select id="qQue"><option value="circ">Croquis del archivo (circuitos y puntos)</option><option value="zonas">Zonas de circulación del archivo</option><option value="base-serv">Plano base con nombres de servicios</option><option value="base-loc">Plano base con todos los locales (referencias en hoja 2)</option></select></div>
   <p class="nota" id="qQueNota"></p>
   <div class="campo">Título<input id="qTitulo"></div>
+  <div class="dos"><div class="campo">Código del plano<input id="qCod" placeholder="Ej.: PE-HMH-PL-03"></div><div class="campo">Anexo<input id="qAnx" placeholder="Ej.: Anexo III · Plan de emergencia"></div></div>
+  <div class="dos"><div class="campo">Página<input id="qPg" inputmode="numeric" placeholder="Ej.: 3"></div><div class="campo">De (total de páginas)<input id="qPgT" inputmode="numeric" placeholder="Ej.: 12"></div></div>
+  <p class="nota">Código, anexo y página salen arriba a la derecha, en dos renglones, para archivar el plano con los demás del plan (residuos, incendio, evacuación…). Los completás vos y son <b>obligatorios para descargar el PDF para imprimir</b>; para la vista previa o la imagen PNG no hace falta. Si el PDF tiene varias hojas, la página sigue sola (3, 4, 5…). Quedan guardados para este archivo.</p>
   <div class="dos">
     <div class="campo">Hoja<select id="qHoja"><option value="a3">A3 apaisada</option><option value="a4">A4 apaisada</option></select></div>
     <div class="campo">Encuadre<select id="qEncuadre"><option value="edif">Contorno del edificio</option><option value="todo">Plano completo</option><option value="circ">Solo la zona de los circuitos (recorta el plano)</option><option value="vista">Lo que se ve en pantalla</option></select></div>
@@ -553,6 +556,7 @@ dialog p,dialog li{font-size:14px}
     <li><b>Revisión de los 8 CAPS (18-12-2026):</b> se compararon los 8 planos rehechos con su PDF original, uno al lado del otro. Todos tienen escala (80 px por metro, escala gráfica de 0 a 5 m), m² medidos en cada local y los nombres del croquis 2023. Quedan s/d 9 locales de Tiro Federal (L01, L04, L06, L07, L08, L09, L14, L18 y L24), porque su PDF no trae nombres: se completan en «Locales del plano» una vez confirmados en el lugar. Las versiones anteriores de estos 8 CAPS (croquis 2023, versión limpia y versión HySL desde el croquis) quedan ocultas, no borradas: aparecen al final de la lista de planos, en el grupo «Planos ocultos», y se pueden volver a mostrar. Gwenda Williams, La Loma y Planta de Gas siguen con su versión HySL desde el croquis.</li>
     <li><b>HMH: puertas por modelo y antipánico (20-12-2026):</b> hay un grupo nuevo de puntos, «Puertas por modelo (relevamiento)», con un rótulo por modelo de puerta (1 común, 1A una hoja ancha, 2 vaivén de pasillo, 3 cortafuego con barral, 4 escape con barral, 5 aluminio y vidrio con barral, PP puerta y puertín, DI baño accesible, PL tapa de pleno), la puerta antipánico con su número de la lista (verde) y el paso entre bloques J (ámbar), que es el que se verifica uno por uno en la recorrida. En el HMH, planta baja y planta alta, hay dos archivos de Incendio por planta: «Puertas por modelo» y «Puertas antipánico». El modelo de planta alta sale de las capas del DWG del proyecto; el de planta baja se dedujo por el ancho del dibujo y por lo que relevó HyS. Si una puerta está mal, se abre el punto y se cambia el tipo, o se arrastra.</li>
     <li><b>Cómo elegir el tipo de puerta (20-12-2026):</b> al tocar un tipo de puerta en la paleta, o al abrir un punto de puerta, aparece una ficha con la foto de ejemplo, cómo reconocerla y dónde suele estar. El enlace «Ver todos los modelos de puerta» abre las fichas juntas para compararlas. En el archivo «Puertas antipánico» podés elegir directamente el modelo (3, 4 o 5) o «Puerta antipánico (barral)» si no lo sabés; el número de la lista se ve igual. Los modelos 1A, PP y DI todavía no tienen foto.</li>
+    <li><b>Código, anexo y página del plano (20-12-2026):</b> en «Croquis imprimible», debajo del título, completás el código del plano, el anexo y la página (por ejemplo, 3 de 12). Salen arriba a la derecha del encabezado, en dos renglones: «Código · Pág. 3/12» y «Anexo · fecha». Son obligatorios para descargar el PDF para imprimir; para la vista previa o el PNG no hace falta. Si el PDF sale de varias hojas (referencias en hoja 2, todos los carteles o todos los servicios), la página sigue sola. Quedan guardados para cada archivo.</li>
     <li><b>Puertas antipánico con modelo:</b> en el archivo «Puertas antipánico» cada puerta puede ir con su modelo (3, 4 o 5). Se ve como «05 (4)»: número de la lista y, entre paréntesis, el modelo. Si no sabés el modelo, usá «Puerta antipánico (barral)» y queda como «a confirmar».</li>
     <li><b>Duplicar un punto (20-12-2026):</b> tocá el punto (por ejemplo, una puerta) y, abajo del panel, «Duplicar». La copia aparece al lado, con el mismo tipo y el número siguiente de ese tipo en el archivo; arrastrala a su lugar. En las puertas antipánico el nombre queda como «AP-NN · (completar ubicación)» para que escribas dónde está. Las fotos y observaciones no se copian. Los íconos (extintores, carteles, flechas) ya tenían su botón «Duplicar» en el panel del ícono.</li>
     <li><b>HMH: botones de alarma, servicios y madres (20-12-2026):</b> en los archivos de Incendio de planta baja (15) y planta alta (7) están los pulsadores de alarma en su ubicación real, tomada de las láminas «Sectores - botón alarma» (junio 2026), con el nombre del pasillo y el sector; se arrastran si hace falta ajustar. En los archivos «Mapa de riesgos» de planta baja (22 servicios) y planta alta (13) están las zonas de los servicios, tomadas de las láminas «SERVICIOS PB/PA»: los que ocupan varias partes van como «parte 1 de 2», etc.; los nombres se corrigen en «Servicios o sectores». La circulación de madres (Residencia → ascensor → Neonatología) está en dos archivos de Traslados, uno por planta. Si una ruta tiene un tipo que esta copia de la herramienta todavía no conoce, ahora sale en gris con el aviso «recargá con Ctrl+F5» (antes se veía como goma y tapaba el plano).</li>
@@ -2199,6 +2203,12 @@ function cargarImg(src){return new Promise((ok,mal)=>{const i=new Image();i.onlo
 let croqCache=null;
 $('#dlgCroquis').addEventListener('input',()=>{croqCache=null});$('#dlgCroquis').addEventListener('change',()=>{croqCache=null});
 const titQ=(nom,p)=>{const nz=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim(),est=(p.est||'').split('·').pop().trim(),pl=(p.planta||'').trim();return nom+(est&&!nz(nom).includes(nz(est))?' · '+est:'')+(pl&&!nz(nom).includes(nz(pl))?' · '+pl:'')};
+let CQPG=0,CQLOCK=false;
+const cqMetaK=()=>'circuitos-hys-cq-meta-'+(S.pid||'')+'|'+(S.cap||'');
+function cqMetaCargar(){if(CQLOCK)return;let o={};try{o=JSON.parse(localStorage.getItem(cqMetaK())||'{}')||{}}catch(e){}$('#qCod').value=o.cod||'';$('#qAnx').value=o.anx||'';$('#qPg').value=o.pg||'';$('#qPgT').value=o.pgT||''}
+function cqMetaGuardar(){try{localStorage.setItem(cqMetaK(),JSON.stringify({cod:$('#qCod').value.trim(),anx:$('#qAnx').value.trim(),pg:$('#qPg').value.trim(),pgT:$('#qPgT').value.trim()}))}catch(e){}}
+['#qCod','#qAnx','#qPg','#qPgT'].forEach(id=>{const e=document.querySelector(id);if(e)e.addEventListener('input',()=>{croqCache=null;cqMetaGuardar()})});
+function cqMetaOk($m){const f=[['#qCod','el código'],['#qAnx','el anexo'],['#qPg','la página'],['#qPgT','el total de páginas']].filter(([id])=>!$(id).value.trim());if(!f.length){if(!/^\d+$/.test($('#qPg').value.trim())||!/^\d+$/.test($('#qPgT').value.trim())){$m.textContent='La página y el total tienen que ser números enteros, por ejemplo 3 y 12.';return false}return true}$m.textContent='Para descargar el PDF para imprimir falta completar '+f.map(x=>x[1]).join(', ').replace(/, ([^,]*)$/,' y $1')+' (arriba, debajo del título). Para la vista previa o el PNG no hace falta.';try{$('#dlgCroquis').open||$('#dlgCroquis').showModal();$(f[0][0]).focus()}catch(e){}return false}
 function prepCroquis(){
   const p=P();if(!p)return false;
   const k=C();
@@ -2213,7 +2223,7 @@ function prepCroquis(){
   $('#qQue').querySelectorAll('option[data-aq]').forEach(o=>o.remove());marcsPlano().filter(q=>q.tipo==='aqui').sort((a,b)=>(+a.n||0)-(+b.n||0)).forEach(q=>$('#qQue').insertAdjacentHTML('beforeend',`<option data-aq value="aqui:${esc(q.id)}">«Usted está aquí» · punto ${esc(q.n)}${q.nombre?' · '+esc(q.nombre):''}${q.mira==null?' (falta marcar la pared)':''}</option>`));
   {const oc=$('#qQue').querySelector('option[value=circ]');const ev=k&&(temaK(k)||{}).id==='evac',rs=k&&(temaK(k)||{}).id==='rsg';oc.textContent=ev?'Plano general de evacuación (sin «Usted está aquí»)':rs?'Mapa de riesgos general de la planta':'Croquis del archivo (circuitos y puntos)';$('#qQue').querySelectorAll('option[data-aq]').forEach(o=>{const mq=S.marc[o.value.slice(5)];if(mq)o.textContent='Cartel '+codCartel(mq)+(secDeM(mq)?' · '+(secDeM(mq).nombre||'s/d'):'')+(mq.nombre?' · '+mq.nombre:'')+(mq.mira==null?' (falta marcar la pared)':'')});$('#qQue').querySelectorAll('option[data-sec]').forEach(o=>o.remove());if(ev||rs)secsK(k).filter(x=>x.zona&&x.zona.length>2).slice().reverse().forEach(x=>oc.insertAdjacentHTML('afterend',`<option data-sec value="sec:${esc(x.id)}">${rs?'Mapa de riesgos · '+esc(x.nombre||'s/d'):'Servicio · '+esc(x.nombre||'s/d')+' (sin «Usted está aquí»)'}</option>`));$('#qTodos').hidden=!$('#qQue').querySelector('option[data-aq]');$('#qServ').hidden=!$('#qQue').querySelector('option[data-sec]')}
   $('#qQue').value=esZonasC(k)?'zonas':k?'circ':'base-loc';ponerQue();
-  llenarJunto();return true}
+  llenarJunto();cqMetaCargar();return true}
 $('#bCroquis').onclick=()=>{croqCache=null;if(!prepCroquis()){aviso('Primero elegí un plano.');return}$('#qMsg').textContent='';$('#dlgCroquis').showModal()};
 function llenarJunto(){const k=C(),sel=$('#qJunto');if(!sel)return;const ks=Object.values(S.capas).filter(x=>x&&(!k||x.id!==k.id)&&S.pl[x.pid]&&!S.pl[x.pid].oculto),pa=P(),mismo=x=>pa&&S.pl[x.pid].est===pa.est;
   const grupos={};ks.sort((a,b)=>(mismo(b)-mismo(a))||(S.pl[a.pid].orden||99)-(S.pl[b.pid].orden||99)||String(a.nombre).localeCompare(String(b.nombre))).forEach(x=>{const pl=S.pl[x.pid],g=(pl.est||'').split('·').pop().trim()+' · '+(pl.planta||pl.nombre||'');(grupos[g]=grupos[g]||[]).push(x)});
@@ -2223,9 +2233,9 @@ $('#qJunto').onchange=e=>{croqCache=null;const k=C();if(k)editarCapa({junto:e.ta
 async function armarJ(){const jid=$('#qJunto').value,kb=jid&&S.capas[jid];if(!kb||!S.pl[kb.pid])return await armarCroquis();
   const r1=await armarCroquis();
   const sv={pid:S.pid,cap:S.cap,que:$('#qQue').value,tit:$('#qTitulo').value,enc:$('#qEncuadre').value,chk:[...$('#qCircs').querySelectorAll('input')].map(i=>[i.value,i.checked]),tel:$('#qTel').value,obs:$('#qObs').value,ref2:$('#qRef2').checked,verSec:S.verSec};
-  let r2;
+  let r2;CQLOCK=true;
   try{await cargarLocs(S.pl[kb.pid]);S.pid=kb.pid;S.cap=kb.id;S.verSec=null;prepCroquis();$('#qObs').value=sv.obs;$('#qRef2').checked=false;r2=await armarCroquis()}
-  finally{S.pid=sv.pid;S.cap=sv.cap;S.verSec=sv.verSec;prepCroquis();$('#qQue').value=sv.que;ponerQue();$('#qTitulo').value=sv.tit;$('#qEncuadre').value=sv.enc;sv.chk.forEach(([v,c])=>{const i=[...$('#qCircs').querySelectorAll('input')].find(q=>q.value===v);if(i)i.checked=c});$('#qTel').value=sv.tel;$('#qObs').value=sv.obs;$('#qRef2').checked=sv.ref2;pintar()}
+  finally{S.pid=sv.pid;S.cap=sv.cap;S.verSec=sv.verSec;prepCroquis();CQLOCK=false;$('#qQue').value=sv.que;ponerQue();$('#qTitulo').value=sv.tit;$('#qEncuadre').value=sv.enc;sv.chk.forEach(([v,c])=>{const i=[...$('#qCircs').querySelectorAll('input')].find(q=>q.value===v);if(i)i.checked=c});$('#qTel').value=sv.tel;$('#qObs').value=sv.obs;$('#qRef2').checked=sv.ref2;pintar()}
   const c=document.createElement('canvas');c.width=r1.c.width;c.height=r1.c.height*2;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(r1.c,0,0);g.drawImage(r2.c,0,r1.c.height,r1.c.width,r1.c.height);
   g.strokeStyle='#8A949C';g.lineWidth=Math.max(2,r1.c.width/1500);g.setLineDash([g.lineWidth*6,g.lineWidth*4]);g.beginPath();g.moveTo(0,r1.c.height);g.lineTo(c.width,r1.c.height);g.stroke();
   return{c,c2:null,pv:null,W:r1.H,H:r1.W,junta:true}}
@@ -2260,10 +2270,12 @@ async function armarCroquis(){
   g.fillStyle='#0D313F';g.fillRect(u(m),u(m),u(W-2*m),u(16));
   const hoy=new Date(),f=`${String(hoy.getDate()).padStart(2,'0')}/${String(hoy.getMonth()+1).padStart(2,'0')}/${hoy.getFullYear()}`;
   const ajustar=(t,w,s0,smin,anchoMax)=>{let s=s0;g.font=F(w,s);while(g.measureText(t).width>anchoMax&&s>smin){s-=.2;g.font=F(w,s)}if(g.measureText(t).width>anchoMax){while(t.length>1&&g.measureText(t+'…').width>anchoMax)t=t.slice(0,-1);t=t.trimEnd()+'…'}return t};
-  const tVer=f;g.font=F(600,4);const aVer=g.measureText(tVer).width;
+  const cod=$('#qCod').value.trim(),anx=$('#qAnx').value.trim(),pg0=parseInt($('#qPg').value,10),pgT=$('#qPgT').value.trim(),pgN=isNaN(pg0)?'':String(pg0+CQPG+(extra?1:0));
+  const l1=[cod?(/^c[oó]digo/i.test(cod)?cod:'Código: '+cod):'',pgN||pgT?'Pág. '+(pgN||'s/d')+'/'+(pgT||'s/d'):''].filter(Boolean).join('   ·   '),l2=[anx?(/^anexo/i.test(anx)?anx:'Anexo: '+anx):'',f].filter(Boolean).join('   ·   ');
+  g.font=F(600,4);const aVer=Math.max(g.measureText(l1).width,g.measureText(l2).width);
   g.fillStyle='#fff';g.textBaseline='middle';
   const tTit=ajustar($('#qTitulo').value+(extra||''),700,6.6,4,u(W-2*m-8-8)-aVer);g.fillText(tTit,u(m+4),u(m+8));
-  g.textAlign='right';g.font=F(600,4);g.fillText(tVer,u(W-m-4),u(m+8));g.textAlign='left';
+  g.textAlign='right';g.font=F(600,4);if(l1){g.fillText(l1,u(W-m-4),u(m+5.2));g.fillText(l2,u(W-m-4),u(m+11))}else g.fillText(l2,u(W-m-4),u(m+8));g.textAlign='left';
   };
   hdr();
   // mapa
@@ -2377,6 +2389,7 @@ async function armarCroquis(){
 }
 const bajarPdf=async(ms)=>{const pre=C()?'Croquis':'Croquis circuitos',$m=$(ms);
   if(!dl){$m.textContent='La descarga no está disponible en esta vista.';return}
+  if(!cqMetaOk($m)){if(ms!=='#qMsg')$('#qMsg').textContent=$m.textContent;return}CQPG=0;
   $m.textContent=croqCache?'Armando el PDF…':'Armando el croquis en alta calidad (puede tardar unos segundos)…';
   try{
     await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
@@ -2390,19 +2403,19 @@ const bajarPdf=async(ms)=>{const pre=C()?'Croquis':'Croquis circuitos',$m=$(ms);
 };
 $('#qPdf').onclick=()=>bajarPdf('#qMsg');
 $('#qTodos').onclick=async()=>{const $m=$('#qMsg');if(!dl){$m.textContent='La descarga no está disponible en esta vista.';return}
-  const aq=marcsPlano().filter(q=>q.tipo==='aqui').sort((a,b)=>(+a.n||0)-(+b.n||0));const ok=aq.filter(q=>q.mira!=null),falta=aq.length-ok.length;if(!ok.length){$m.textContent='Ningún «Usted está aquí» tiene marcada la pared del cartel.';return}
+  if(!cqMetaOk($m))return;const aq=marcsPlano().filter(q=>q.tipo==='aqui').sort((a,b)=>(+a.n||0)-(+b.n||0));const ok=aq.filter(q=>q.mira!=null),falta=aq.length-ok.length;if(!ok.length){$m.textContent='Ningún «Usted está aquí» tiene marcada la pared del cartel.';return}
   const prev=$('#qQue').value;try{await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');let doc=null;
-    for(let i=0;i<ok.length;i++){$m.textContent=`Armando el cartel ${i+1} de ${ok.length}…`;$('#qQue').value='aqui:'+ok[i].id;ponerQue();croqCache=null;const {c,W,H}=await armarCroquis();if(!doc)doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[W,H]});else doc.addPage([W,H],'landscape');doc.addImage(c.toDataURL('image/png'),'PNG',0,0,W,H,undefined,'FAST')}
+    for(let i=0;i<ok.length;i++){$m.textContent=`Armando el cartel ${i+1} de ${ok.length}…`;$('#qQue').value='aqui:'+ok[i].id;ponerQue();croqCache=null;CQPG=i;const {c,W,H}=await armarCroquis();if(!doc)doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[W,H]});else doc.addPage([W,H],'landscape');doc.addImage(c.toDataURL('image/png'),'PNG',0,0,W,H,undefined,'FAST')}
     await dl.save({filename:nombreArchivo('Carteles de evacuacion')+' v0.pdf',data:doc.output('blob')});$m.textContent=`PDF con ${ok.length} cartel${ok.length>1?'es':''} descargado.`+(falta?` ${falta} sin pared marcada no se incluyeron.`:'')}
   catch(e){$m.textContent=e&&e.code==='declined'?'Descarga cancelada.':'No se pudo armar: '+(e&&e.message||e)}
-  finally{$('#qQue').value=prev;ponerQue();croqCache=null}};
+  finally{$('#qQue').value=prev;ponerQue();croqCache=null;CQPG=0}};
 $('#qServ').onclick=async()=>{const $m=$('#qMsg');if(!dl){$m.textContent='La descarga no está disponible en esta vista.';return}
-  const ls=secsK(C()).filter(x=>x.zona&&x.zona.length>2);if(!ls.length){$m.textContent='No hay servicios con zona marcada.';return}
+  if(!cqMetaOk($m))return;const ls=secsK(C()).filter(x=>x.zona&&x.zona.length>2);if(!ls.length){$m.textContent='No hay servicios con zona marcada.';return}
   const prev=$('#qQue').value;try{await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');let doc=null;
-    for(let i=0;i<ls.length;i++){$m.textContent=`Armando el servicio ${i+1} de ${ls.length}…`;$('#qQue').value='sec:'+ls[i].id;ponerQue();croqCache=null;const {c,W,H}=await armarCroquis();if(!doc)doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[W,H]});else doc.addPage([W,H],'landscape');doc.addImage(c.toDataURL('image/png'),'PNG',0,0,W,H,undefined,'FAST')}
+    for(let i=0;i<ls.length;i++){$m.textContent=`Armando el servicio ${i+1} de ${ls.length}…`;$('#qQue').value='sec:'+ls[i].id;ponerQue();croqCache=null;CQPG=i;const {c,W,H}=await armarCroquis();if(!doc)doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[W,H]});else doc.addPage([W,H],'landscape');doc.addImage(c.toDataURL('image/png'),'PNG',0,0,W,H,undefined,'FAST')}
     await dl.save({filename:nombreArchivo('Planos de evacuacion por servicio')+' v0.pdf',data:doc.output('blob')});$m.textContent=`PDF con ${ls.length} servicio${ls.length>1?'s':''} descargado.`}
   catch(e){$m.textContent=e&&e.code==='declined'?'Descarga cancelada.':'No se pudo armar: '+(e&&e.message||e)}
-  finally{$('#qQue').value=prev;ponerQue();croqCache=null}};
+  finally{$('#qQue').value=prev;ponerQue();croqCache=null;CQPG=0}};
 $('#qLista').onclick=async()=>{const p=P(),aq=marcsPlano().filter(q=>q.tipo==='aqui').sort((a,b)=>(+a.n||0)-(+b.n||0));if(!aq.length){$('#qMsg').textContent='No hay «Usted está aquí» en este plano.';return}
   const filas=[['Código','Servicio','Lugar del cartel','Establecimiento','Planta','Pared marcada','Zona del sector','Revisado el','Observaciones']].concat(aq.map(q=>[codCartel(q),(secDeM(q)||{}).nombre||'s/d',q.nombre||'s/d',p.est,p.planta||p.nombre,q.mira!=null?'Sí':'No',q.zona&&q.zona.length?'Sí':'No',q.rev||'s/d',q.obs||'']));
   const t=filas.map(f=>f.map(x=>String(x).replace(/[\t\n]/g,' ')).join('\t')).join('\n');try{await navigator.clipboard.writeText(t);$('#qMsg').textContent=`Lista de ${aq.length} cartel${aq.length>1?'es':''} copiada: pegala en Google Sheets.`}catch(e){$('#qMsg').textContent='No se pudo copiar al portapapeles.'}};
