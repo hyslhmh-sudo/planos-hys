@@ -273,7 +273,7 @@ function pintarLista(){
   const nPl=S.pl==='PB'?'Planta baja':'Planta alta';
   $('#resumen').textContent=S.modo==='ver'?`${nPl}: ${base.length} locales con datos cargados. Tocá uno para ver qué tiene.`:`${nPl}: ${base.length} locales. Buscá el número del plano o tocalo en la lista.`;
   $('#bNuevo').classList.toggle('oculto',S.modo==='ver');
-  {const t=D.locales.filter(tieneDatos).length;$('#iResumen').textContent=D.locales.length?`Hay ${t} locales con datos cargados de ${D.locales.length}.`:''}
+  {const e=$('#iResumen');if(e){e.textContent='';e.hidden=true}}
   $('#lista').innerHTML=ls.length?ls.map(l=>{const h=hecho(l),t=l.relevar==='Modelo'?'<span class="tag t-mod">Modelo</span>':l.relevar.startsWith('Crítico')?'<span class="tag t-crit">Crítico</span>':'<span class="tag t-no">Otro local</span>';
     return `<div class="loc" data-cod="${esc(l.cod)}" role="button" tabindex="0"><span class="cod">${esc(l.cod)}</span><div style="flex:1"><div>${esc(l.nombre||l.tipo)}</div><div class="peq">${l.nombre?esc(l.tipo)+' · ':''}${esc(l.servicio)} · ${esc(l.sector)} · ${l.m2?String(l.m2).replace('.',','):'s/d'} m²</div></div>${h?`<span class="tag t-ok">✓ ${esc(h)}</span>`:t}${chipQ(l)}</div>`}).join(''):(D.locales.length?'<p style="padding:12px">No hay locales con ese filtro.</p>':'<p style="padding:12px">Todavía no se cargaron los locales. Revisá la conexión (engranaje de arriba).</p>');
 }
