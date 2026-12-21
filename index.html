@@ -95,6 +95,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:0}
         <button id="bGirDer" aria-label="Girar el plano 90° a la derecha" title="Girar el plano 90° a la derecha"><span class="ms">rotate_right</span><span class="et">Girar el plano a la derecha</span></button>
         <p class="et0">Dibujar</p>
         <button id="bOrto" aria-pressed="true" aria-label="Escuadra: tramos a 90°" title="Escuadra: tramos a 90°"><span class="ms">square_foot</span><span class="et">Escuadra: tramos a 90°</span></button>
+        <button id="bMedio" aria-pressed="true" aria-label="Imán al medio del pasillo" title="Imán al medio del pasillo: al terminar una ruta, cada tramo va al medio del pasillo"><span class="ms">align_horizontal_center</span><span class="et">Imán al medio del pasillo</span></button>
         <button id="bBloq" aria-pressed="false" aria-label="Bloquear movimientos" title="Bloquear movimientos"><span class="ms">lock_open</span><span class="et">Bloquear movimientos</span></button>
         <p class="et0">Medir y croquis de pared</p>
         <button id="bCal" aria-label="Calibrar escala" title="Calibrar escala (para medir metros)"><span class="ms">straighten</span><span class="et">Calibrar escala (regla)</span></button>
@@ -472,6 +473,7 @@ dialog p,dialog li{font-size:14px}
     <li><b>Dos corrientes por el mismo pasillo:</b> si una ruta Y1 y una Y3 (u otras de distinta corriente) van por el mismo recorrido, en pantalla y en el croquis se dibujan una al lado de la otra, cada una con su color, para que se vean las dos.</li>
     <li><b>Una sola vez por corriente:</b> «Copiar a otro archivo» y «Duplicar como…» no copian una ruta si ya hay otra con el mismo recorrido y la misma corriente (por ejemplo, Y3) en ese archivo: avisan cuántas no se copiaron. Si ya tenés rutas repetidas, en «6. Rutas» tocá «Quitar repetidas»: muestra cuáles son, deja la primera que dibujaste y borra las demás. Una ruta igual pero de otra corriente (Y1 y Y3 por el mismo pasillo) no se toca.</li>
     <li><b>Anclar a los puntos:</b> en «6. Rutas», «Anclar a los puntos» lleva el inicio y el final de cada ruta (de este archivo, o solo las marcadas) exactamente al punto marcado más cercano, hasta 1,5 m: punto de generación, depósito, ascensor, puerta, salida. Si la ruta sale de un local, pasa por el medio de la puerta. Cuando varias corrientes salen del mismo punto, arrancan todas en él (un solo inicio) y recién en el pasillo se abren en carriles; al llegar al depósito, ascensor o puerta se juntan otra vez. Las rutas nuevas se anclan solas al terminar de dibujarlas. «Centrar en el pasillo» no mueve las puntas ancladas: agrega un tramo corto hasta el pasillo. Si movés el punto, las rutas de residuos lo siguen.</li>
+    <li><b>Imán al medio del pasillo (21-12-2026):</b> botón de la barra de arriba, al lado de la escuadra, prendido de entrada. Con el imán prendido, cada ruta que terminás de dibujar (o que seguís dibujando) se lleva sola al medio del pasillo, igual que «Centrar en el pasillo»: las limpias y las de evacuación al medio, las sucias a 2/3 a la derecha. En las de evacuación, después entra derecho a la puerta. Si querés que una ruta quede donde la dibujaste, apagá el imán antes de dibujarla, o tocá «Deshacer» después. Queda recordado en esta computadora.</li>
     <li><b>Centrar en el pasillo:</b> en «6. Rutas», «Centrar en el pasillo» lleva cada tramo de las rutas de este archivo (o solo las marcadas con su casilla) al medio del pasillo, midiendo dónde están las dos paredes. Las rutas limpias, de pacientes, de personal, de madres y de evacuación van al medio; las sucias (residuos, ropa sucia, cadáveres, retorno de vajilla) van a 2/3 del ancho, a la derecha según el sentido de la ruta, así no se tapan con las limpias. Si en un pasillo las sucias tienen que ir pegadas a la otra pared (por ejemplo, en la cocina), tocá «Cambiar de lado» y después la ruta en ese pasillo: pasan a la otra pared y la herramienta lo recuerda la próxima vez que centres; tocándola otra vez, vuelven. También está en el panel de cada ruta. El recorrido lo seguís decidiendo vos: solo corre la línea dentro del pasillo. Los tramos muy cortos o donde no encuentra las dos paredes quedan como estaban. «Deshacer» lo vuelve atrás.</li>
     <li><b>Dos archivos en una sola hoja:</b> en «Armar el croquis», «Juntar en la misma hoja con otro archivo»: elegís el otro archivo (por ejemplo, la planta alta del mismo circuito) y sale una sola hoja vertical, A3 o A4, con este archivo arriba y el otro abajo, cada uno con su título, su recorte y sus referencias. La elección queda guardada en el archivo, así la próxima vez ya aparece. Sirve para la circulación de madres (planta baja → planta alta) y para cualquier circuito que pase de una planta a otra.</li>
     <li><b>Áreas sombreadas (todos los planos):</b> en cualquier archivo de trabajo, en el panel del archivo, «Áreas sombreadas» › «Agregar área sombreada»: escribís el nombre (por ejemplo «Residencia de madres» o «Neonatología»), elegís el color y después «Pintar locales» (tocás los rótulos de los locales; otro toque los quita) o «Marcar área» (esquina por esquina, para pasillos o sectores sin rótulo). En el croquis del archivo el área sale sombreada y con su referencia en «Áreas sombreadas». En los archivos de «Circulación» siguen las cuatro zonas de siempre.</li>
@@ -869,7 +871,7 @@ const BASE=[
 const hdDe=b=>b.src.replace('planos/','planos/hd/').replace('.jpg','.png');
 BASE.forEach(b=>b.hd=hdDe(b));
 let hdPid=null;
-const S={aj:{},pl:{},plDb:{},circ:{},marc:{},capas:{},cap:'',locs:{},pid:null,sel:null,modo:null,draft:[],cursor:null,orto:true,bloq:false,v:{x:0,y:0,k:.3},cal:[]};
+const S={aj:{},pl:{},plDb:{},circ:{},marc:{},capas:{},cap:'',locs:{},pid:null,sel:null,modo:null,draft:[],cursor:null,orto:true,medio:(()=>{try{return localStorage.getItem('circuitos-hys-medio')!=='no'}catch(e){return true}})(),bloq:false,v:{x:0,y:0,k:.3},cal:[]};
 let db=null,assets=null,dl=null,local=false,listo=false;
 const undo=[];
 
@@ -1901,7 +1903,7 @@ function terminar(){
     const n=circsPlano().filter(c=>c.tipo===t.id).length+1;
     const c={id:uid(),pid:S.pid,cap:t.cons?'':(S.cap||''),esp:t.cons||'',tipo:t.id,nombre:t.n.replace(' (al plano base)','')+(n>1?' '+n:''),color:t.c,cond:t.cond,flechas:true,unir:circsPlano().some(x=>x.tipo===t.id&&x.unir),pts:S.draft.map(q=>q.map(Math.round)),horario:'',frecuencia:'',responsable:'',medio:'',obs:'',visible:true,creado:Date.now()};
     let evFin=null;if(esEvT(c.tipo)){evFin=finEnPuerta(c);if(evFin)Object.assign(c,evFin)}
-    S.circ[c.id]=c;anotar('circuitos',c.id,null);guardar('circuitos',c.id);S.sel={t:'c',id:c.id};if(!t.cons&&!t.goma)anclarRutas([c],true).then(n=>{if(n>0){if(esEvT(c.tipo)){const r=finEnPuerta(c);if(r){Object.assign(c,r);guardar('circuitos',c.id)}}pintar();panel()}});
+    S.circ[c.id]=c;anotar('circuitos',c.id,null);guardar('circuitos',c.id);S.sel={t:'c',id:c.id};if(!t.cons&&!t.goma)ajustarRuta(c);
     if(esEvT(c.tipo)){salirModo();aviso(evFin?'Ruta de evacuación guardada: termina en «'+nomPta(S.marc[evFin.pta])+'».':'Ruta guardada, pero no termina en una puerta: no hay ninguna puerta marcada a menos de 4 m de la punta. Marcá la puerta (o la salida) y tocá «Terminar en la puerta más cercana» en el panel de la ruta.');}else{
     salirModo();aviso(t.esc?'Escalera guardada en el plano base.':t.goma?'Borrado en el plano base. Para deshacerlo, tocá la zona borrada (se marca en azul) y «Borrar».':t.cons?'Guardado en el plano base: se ve en todos los archivos. El espesor se cambia en el panel.':'Circuito guardado. Si es de residuos, toma los datos de la ficha de retiro del establecimiento.');}
   }else if(S.modo==='pmed'){salirModo();
@@ -1927,7 +1929,7 @@ function terminar(){
     aviso(campo==='recorte'?'Contorno guardado: lo de afuera no sale en el croquis. La línea punteada se ve solo con «Contorno para el croquis» abierto.':'Zona quitada del croquis.');
   }else if(S.modo==='seguir'){
     const c=S.circ[S.sel.id];
-    if(c&&S.draft.length){anotar('circuitos',c.id,c);c.pts=c.pts.concat(S.draft.map(q=>q.map(Math.round)));if(esEvT(c.tipo)){const r=finEnPuerta(c);if(r)Object.assign(c,r)}guardar('circuitos',c.id)}
+    if(c&&S.draft.length){anotar('circuitos',c.id,c);c.pts=c.pts.concat(S.draft.map(q=>q.map(Math.round)));if(esEvT(c.tipo)){const r=finEnPuerta(c);if(r)Object.assign(c,r)}guardar('circuitos',c.id);if(!esCons(c))ajustarRuta(c)}
     salirModo();
   }else if(S.modo==='cal'){
     const v=parseFloat(String($('#calM')?.value||'').replace(',','.'));
@@ -2124,6 +2126,7 @@ $('#bAqui').onclick=()=>{if(!P()){aviso('Primero elegí un plano.');return}$('#n
 function abrirCalle(id){S.selK=id;$('#secPlano').querySelector('#pCalles')&&panel();pintar()}
 $('#bTerminar').onclick=terminar;$('#bCancelar').onclick=salirModo;$('#bUltimo').onclick=()=>{if(S.modo==='cal')S.cal.pop();else S.draft.pop();pintar()};
 $('#zMas').onclick=()=>zoom(1.3);$('#zMenos').onclick=()=>zoom(1/1.3);$('#zTodo').onclick=ajustar;
+$('#bMedio').setAttribute('aria-pressed',S.medio);$('#bMedio').onclick=()=>{S.medio=!S.medio;$('#bMedio').setAttribute('aria-pressed',S.medio);try{localStorage.setItem('circuitos-hys-medio',S.medio?'si':'no')}catch(e){}aviso(S.medio?'Imán al medio del pasillo activado: cada ruta nueva va al medio del pasillo al terminarla (las sucias, a 2/3 a la derecha).':'Imán al medio del pasillo desactivado: la ruta queda donde la dibujás.')};
 $('#bOrto').onclick=e=>{S.orto=!S.orto;$('#bOrto').setAttribute('aria-pressed',S.orto);aviso(S.orto?'Escuadra activada: tramos a 90°.':'Escuadra desactivada: tramos libres.')};
 $('#bBloq').onclick=()=>{S.bloq=!S.bloq;$('#bBloq').setAttribute('aria-pressed',S.bloq);$('#bBloq').innerHTML=`<span class="ms">${S.bloq?'lock':'lock_open'}</span><span class="et">${S.bloq?'Desbloquear movimientos':'Bloquear movimientos'}</span>`;$('#bHerrMas').innerHTML=`<span class="ms">${S.bloq?'lock':'construction'}</span>`;$('#bHerrMas').title=S.bloq?'Movimientos bloqueados: tocá acá y después «Desbloquear movimientos»':'Más herramientas: girar, escuadra, bloquear, medir, Usted está aquí';aviso(S.bloq?'Movimientos bloqueados.':'Movimientos habilitados.');pintar()};
 $('#bDeshacer').onclick=deshacer;
@@ -2776,6 +2779,8 @@ function anclarPts(c,M,e){let pts=(c.pts||[]).map(q=>q.slice());if(pts.length<2)
     if(fin)pts.reverse()}
   pts=pts.filter((q,i)=>i===0||Math.hypot(q[0]-pts[i-1][0],q[1]-pts[i-1][1])>=1);
   return JSON.stringify(pts)===JSON.stringify(c.pts)&&!Object.keys(cambios).length?null:{pts,...cambios}}
+/* al terminar una ruta: se ancla a los puntos, va al medio del pasillo (imán) y, si es de evacuación, entra a la puerta */
+async function ajustarRuta(c){try{await anclarRutas([c],true);if(S.medio&&S.circ[c.id])await centrarRutas([c]);if(esEvT(c.tipo)&&S.circ[c.id]){const r=finEnPuerta(c);if(r){Object.assign(c,r,{mod:Date.now()});guardar('circuitos',c.id)}}}catch(e){}pintar();panel()}
 async function anclarRutas(cs,silencio){const p=P();if(!p)return 0;let M;try{M=await mapaParedes(p)}catch(e){if(!silencio)aviso('No se pudo leer el plano para anclar las rutas.');return -1}
   const e=+p.escala||40,lote=[];let n=0;for(const c of cs){if(!c||esCons(c))continue;const r=anclarPts(c,M,e);if(r){lote.push({col:'circuitos',id:c.id,antes:JSON.parse(JSON.stringify(c))});Object.assign(c,r,{mod:Date.now()});guardar('circuitos',c.id);n++}}
   if(lote.length&&!silencio){undo.push({lote});if(undo.length>80)undo.shift()}return n}
