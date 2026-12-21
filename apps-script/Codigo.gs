@@ -122,6 +122,7 @@ function guardarDoc(col, id, doc) {
     }
     const valores = filaDe(doc, col, id);
     if (!fila) fila = n + 1;
+    if (fila > h.getMaxRows()) h.insertRowsAfter(h.getMaxRows(), 500); // la hoja llena no deja agregar filas nuevas
     const ancho = Math.max(h.getLastColumn(), valores.length);
     const completa = valores.concat(new Array(ancho - valores.length).fill(''));
     h.getRange(fila, 1, 1, ancho).setValues([completa]);
