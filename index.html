@@ -298,6 +298,7 @@ dialog p,dialog li{font-size:14px}
   <div class="campo">Título<input id="qTitulo"></div>
   <div class="dos"><div class="campo">Código del plano<input id="qCod" placeholder="Ej.: PE-HMH-PL-03"></div><div class="campo">Anexo<input id="qAnx" placeholder="Ej.: Anexo III · Plan de emergencia"></div></div>
   <div class="dos"><div class="campo">Página<input id="qPg" inputmode="numeric" placeholder="Ej.: 3"></div><div class="campo">De (total de páginas)<input id="qPgT" inputmode="numeric" placeholder="Ej.: 12"></div></div>
+  <p class="nota" id="qPgInfo" style="background:#E6EFF2;border-radius:8px;padding:6px 10px" hidden></p>
   <p class="nota">Código, anexo y página salen arriba a la derecha, en dos renglones, para archivar el plano con los demás del plan (residuos, incendio, evacuación…). Los completás vos y son <b>obligatorios para descargar el PDF para imprimir</b>; para la vista previa o la imagen PNG no hace falta. Si el PDF tiene varias hojas, la página sigue sola (3, 4, 5…). Quedan guardados para este archivo.</p>
   <div class="dos">
     <div class="campo">Hoja<select id="qHoja"><option value="a3">A3 apaisada</option><option value="a4">A4 apaisada</option></select></div>
@@ -417,6 +418,7 @@ dialog p,dialog li{font-size:14px}
     <li><b>Girar el plano:</b> con «Girar el plano» (barra izquierda › «Más herramientas») (o en el panel del plano, «Orientación y calles») el plano gira de a 90°. Los nombres de los locales, las calles y los símbolos se mantienen derechos. El giro se guarda en el archivo de trabajo abierto (así cada plano de pared puede tener el suyo) o, sin archivo abierto, en el plano. El croquis sale girado igual que se ve en pantalla.</li>
     <li><b>Norte:</b> la brújula de arriba a la derecha muestra hacia dónde queda el norte; tocándola, el plano gira para dejar el norte arriba. Si dice «s/d», el plano no tiene el norte cargado: en el panel del plano tocá «Marcar el norte», tocá un punto y después tocá hacia dónde queda el norte (o escribí los grados, en sentido horario desde el borde de arriba). Jorge Morado, Ramón Carrillo y Pascual Daleoso ya traen el norte del plano de la DPRF; los demás CAPS no lo tienen en el PDF y quedan en «s/d» hasta que lo marques. En el croquis el norte sale arriba a la derecha (se puede sacar con la casilla «Norte»). <b>La forma más rápida es «Norte con Google Maps»</b>: tocá dos puntos del plano que reconozcas en el mapa (por ejemplo, dos esquinas del frente del edificio), abrí Google Maps, mantené apretado (o clic derecho) cada uno de esos dos lugares, copiá sus coordenadas y pegalas. La herramienta calcula el norte sola y, si el establecimiento tiene otros planos del mismo tamaño (otros pisos), te ofrece usar el mismo norte en todos. Si la distancia entre los puntos en el mapa y en el plano no coincide, te avisa para que revises.</li>
     <li><b>Coordenadas de las puertas (Google Maps):</b> se cargan en el plano base, en «1. Plano base» › «Coordenadas de las puertas». Sirven para ambulancias, bomberos y evacuación. <b>Lo más rápido es ubicar el plano:</b> «Ubicar en Google Maps», tocá dos puntos del plano que reconozcas en el mapa (dos esquinas del edificio, por ejemplo) y pegá sus coordenadas de Google Maps. Desde ahí la herramienta calcula sola las coordenadas de cada puerta según dónde está en el plano, y guarda también el norte. Si el establecimiento tiene otros planos del mismo tamaño (otras plantas), te ofrece usar la misma ubicación. Las puertas se marcan con las herramientas del plano base (puerta, dos hojas, corrediza, antipánico, vano, «Medir puerta») o con «Marcar acceso o salida». En el panel de cada puerta: «Coordenadas (Google Maps)» muestra las calculadas o deja pegar otras a mano (mantené apretado o clic derecho sobre la puerta en Google Maps y copiá los números; borrándolas vuelven las calculadas), «Ver en Google Maps» y la casilla «Es acceso o salida al exterior del edificio» (ya viene tildada en accesos, salidas de emergencia y puertas antipánico). La lista muestra los accesos y salidas de todos los planos del establecimiento (con «Ver todas las puertas», también las interiores); tocá una para ir a ella. «Planilla de este establecimiento» y «Planilla de todos los establecimientos» descargan un CSV para Sheets con establecimiento, planta, puerta, tipo, latitud, longitud, origen (calculada o a mano) y el enlace a Google Maps. Las puertas que vienen dibujadas en la imagen del plano no tienen coordenadas hasta que se marcan encima.</li>
+    <li><b>¿Cuántas páginas suma el PDF?</b> En «Croquis», debajo de «Página» y «De (total de páginas)», un recuadro dice cuántas hojas tiene el PDF (croquis, referencias en segunda hoja y anexo de dispositivos), en qué página termina y en cuál empieza el plano siguiente. Si el total que escribiste queda chico, al descargar se corrige solo y te avisa.</li>
     <li><b>Girar e igualar rótulos:</b> tocá un local y usá «Tamaño del rótulo» y «Girar el rótulo» (o los botones −90°, +90° y Derecho). «Igualar tamaño en todos los locales» deja la letra de todos los locales del plano igual a la del local elegido; «Mismo giro en todos» les pone el mismo giro. En los textos escritos en el plano pasa lo mismo: tamaño, giro, «Igualar tamaño en todos los textos» y «Mismo giro en todos» (textos del mismo archivo). Todo sale igual en el croquis impreso y se puede deshacer.</li>
     <li><b>Calles:</b> se cargan a mano con «Agregar calle» (nombre, lugar y giro); se pueden mover y borrar. «Sugerir calles del mapa» trae nombres de OpenStreetMap como ayuda, pero ese mapa puede estar incompleto o desactualizado (en el HMH no trae bien Abraham Mathews): revisá siempre lo que sugiere. Ya no se cargan solas.</li>
     <li><b>Contorno del edificio:</b> en el panel del plano, tocá «Contorno del edificio» y marcá cada esquina por fuera de los muros. Lo que queda afuera (patio, árboles, calle, rótulo) se ve atenuado y sale en blanco en el croquis.</li>
@@ -2483,7 +2485,20 @@ async function armarCroquis(){
 
 const TIPOS_ANX=/^(det|detc|dete|detm|detg|pul|sir|cen|iso|fmm|fcm|disp|ext|hid|roc|gas)$/;
 const marcsAnexo=()=>marcsPlano().filter(q=>TIPOS_ANX.test(q.tipo)&&(!C()||q.cap===C().id));
-const ponerAnxDet=()=>{const l=$('#qAnxDetL');if(l)l.hidden=!marcsAnexo().length};
+const ponerAnxDet=()=>{const l=$('#qAnxDetL');if(l)l.hidden=!marcsAnexo().length;infoPaginas()};
+// cuántas hojas suma el anexo de dispositivos (misma cuenta que armarAnexoDet, sin dibujar)
+function hojasAnexo(){const ck=$('#qAnxDet'),l=$('#qAnxDetL');if(!ck||!ck.checked||!l||l.hidden)return 0;const ms=marcsAnexo();if(!ms.length)return 0;
+  const H=$('#qHoja').value==='a4'?210:297,m=8,rowH=5,yIni=m+24,yFin=H-m-18;
+  const parte=q=>{const n=q.nombre||'';const i=n.indexOf(' · ');return i>0&&/^(Sector|Edificio|s\/d)/.test(n)?n.slice(0,i):'s/d'};
+  const tipo=q=>{const ob=(q.obs||'').split('. ')[0];return ob&&ob.length>mtipo(q.tipo).n.length?ob:mtipo(q.tipo).n};
+  const nT=new Set(ms.map(tipo)).size,nS=new Set(ms.map(parte)).size;
+  let y=yIni+6.5+4.6+4.1*Math.max(nT,nS)+4.1+4+6.5+5.6,h=1;
+  for(let i=0;i<ms.length;i++){if(y+rowH>yFin){h++;y=yIni+5.6}y+=rowH}return h}
+function infoPaginas(){const e=$('#qPgInfo');if(!e)return;const k=hojasAnexo(),r2=$('#qRef2')&&$('#qRef2').checked?1:0,n=1+r2+k,p=parseInt($('#qPg').value,10);
+  if(n<2){e.hidden=true;return}e.hidden=false;
+  e.innerHTML=`Este PDF tiene <b>${n} hojas</b>: croquis 1${r2?' + referencias 1':''}${k?' + anexo de dispositivos '+k:''}${r2?'':' (una más si las referencias no entran y pasan a una segunda hoja)'}.`+(isNaN(p)?' Completá la página donde empieza y te digo dónde termina.':` Empieza en la página ${p} y termina en la <b>${p+n-1}</b>; el plano siguiente empieza en la ${p+n}.`)+' Si el total de páginas queda chico, se corrige solo al descargar.'}
+['#qPg','#qPgT'].forEach(id=>{const e=document.querySelector(id);if(e)e.addEventListener('input',()=>infoPaginas())});
+['#qHoja','#qRef2','#qAnxDet'].forEach(id=>{const e=document.querySelector(id);if(e)e.addEventListener('change',()=>infoPaginas())});
 async function armarAnexoDet(W,H,pg0){
   const ms=marcsAnexo();if(!ms.length)return[];
   const px=Math.min(W>300?12:16,99),m=8,u=v=>v*px,F=(w,sz)=>`${w} ${u(sz)}px "Plus Jakarta Sans",Helvetica,Arial,sans-serif`;
@@ -2529,20 +2544,21 @@ async function armarAnexoDet(W,H,pg0){
     g.fillStyle='#4A5560';g.font=F(600,2.8);g.textBaseline='top';g.fillText('Servicio de Higiene y Seguridad Laboral',u(m),u(py+2.5));g.font=F(500,2.6);g.fillText('Belén Pellegrini · Mat. MP LCOHSECH0383',u(m),u(py+6.5));
     g.textAlign='right';g.fillText('Marco: Ley 19.587 y Dto. 351/79 (condiciones de higiene y seguridad);',u(W-m),u(py+2.5));g.fillText('Res. SRT 905/2015 (funciones del Servicio de Higiene y Seguridad).',u(W-m),u(py+6.5));g.textAlign='left'});
   return pages}
-const bajarPdf=async(ms)=>{const pre=C()?'Croquis':'Croquis circuitos',$m=$(ms);
+const bajarPdf=async(ms)=>{const pre=C()?'Croquis':'Croquis circuitos',$m=$(ms);let avisoTotal='';
   if(!dl){$m.textContent='La descarga no está disponible en esta vista.';return}
   if(!cqMetaOk($m)){if(ms!=='#qMsg')$('#qMsg').textContent=$m.textContent;return}CQPG=0;
   $m.textContent=croqCache?'Armando el PDF…':'Armando el croquis en alta calidad (puede tardar unos segundos)…';
   try{
     await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
-    const {c,c2,W,H}=croqCache||(croqCache=await armarJ());
+    let {c,c2,W,H}=croqCache||(croqCache=await armarJ());
+    {const n=1+(c2?1:0)+hojasAnexo(),p=parseInt($('#qPg').value,10),t=parseInt($('#qPgT').value,10),fin=p+n-1;if(t<fin){$('#qPgT').value=String(fin);cqMetaGuardar();infoPaginas();$m.textContent=`El total de páginas (${t}) era menor que las hojas de este PDF: lo pasé a ${fin} y vuelvo a armar el croquis…`;croqCache=null;({c,c2,W,H}=croqCache=await armarJ());avisoTotal=`Ojo: el total de páginas quedó en ${fin} (antes decía ${t}). `}}
     const doc=new window.jspdf.jsPDF({orientation:W>H?'landscape':'portrait',unit:'mm',format:[W,H]});
     doc.addImage(c.toDataURL('image/jpeg',.93),'JPEG',0,0,W,H,undefined,'FAST');
     if(c2){doc.addPage([W,H],'landscape');doc.addImage(c2.toDataURL('image/jpeg',.93),'JPEG',0,0,W,H,undefined,'FAST')}
     if($('#qAnxDet')&&$('#qAnxDet').checked&&!$('#qAnxDetL').hidden){$m.textContent='Armando el anexo con el detalle de los dispositivos…';const Wa=Math.max(W,H),Ha=Math.min(W,H);const pa=await armarAnexoDet(Wa,Ha,parseInt($('#qPg').value,10)+(c2?2:1));for(let i=0;i<pa.length;i++){$m.textContent=`Sumando el anexo: hoja ${i+1} de ${pa.length}…`;await new Promise(r=>setTimeout(r,0));doc.addPage([Wa,Ha],'landscape');doc.addImage(pa[i].toDataURL('image/jpeg',.93),'JPEG',0,0,Wa,Ha,undefined,'FAST')}}
     $m.textContent='Guardando el PDF…';await new Promise(r=>setTimeout(r,0));
     await dl.save({filename:nombreArchivo(pre)+'.pdf',data:doc.output('blob')});
-    $m.textContent='Croquis descargado. Abrilo y imprimilo en «Tamaño real» o «100 %», en hoja '+(Math.max(W,H)>300?'A3':'A4')+(W<H?' vertical':'')+'.';
+    $m.textContent=avisoTotal+'Croquis descargado. Abrilo y imprimilo en «Tamaño real» o «100 %», en hoja '+(Math.max(W,H)>300?'A3':'A4')+(W<H?' vertical':'')+'.';
   }catch(e){$m.textContent=e&&e.code==='declined'?'Descarga cancelada.':'No se pudo armar el croquis: '+(e&&e.message||e)}
 };
 $('#qPdf').onclick=()=>bajarPdf('#qMsg');
