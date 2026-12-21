@@ -889,17 +889,23 @@ function guardar(col,id){
   clearTimeout(tiempos[col+'/'+id]);
   tiempos[col+'/'+id]=setTimeout(()=>{delete tiempos[col+'/'+id];escribir(col,id)},500);
 }
+/* los guardados van de a uno (la planilla atiende uno por vez) y, si uno falla, se reintenta solo hasta 4 veces */
+let colaG=Promise.resolve(),pendG=0;const fallidos=new Set();
+const esperar=ms=>new Promise(r=>setTimeout(r,ms));
 async function escribir(col,id){
   const k=col+'/'+id;
   if(enCurso[k]){enCurso[k].otra=true;return}
-  enCurso[k]={};
-  try{
-    const o=coleccion[col]()[id];
-    if(o)await db.doc(k).set(JSON.parse(JSON.stringify(o)));else await db.doc(k).delete();
-    estado('Guardado');
-  }catch(e){estado(e&&e.code==='quota_exceeded'?'Base llena':'No se pudo guardar',true);if(e&&e.code==='invalid_argument'){aviso('No tenés permiso para guardar cambios en esta página.')}}
-  const otra=enCurso[k].otra;delete enCurso[k];if(otra)escribir(col,id);
+  enCurso[k]={};pendG++;
+  const tarea=colaG.then(async()=>{let ok=false,err=null;
+    for(let i=0;i<4&&!ok;i++){try{const o=coleccion[col]()[id];if(o)await db.doc(k).set(JSON.parse(JSON.stringify(o)));else await db.doc(k).delete();ok=true}catch(e){err=e;if(e&&(e.code==='invalid_argument'||e.code==='quota_exceeded'))break;estado('Reintentando guardar…');await esperar([2000,5000,10000][i]||10000)}}
+    pendG--;
+    if(ok){fallidos.delete(k);if(!pendG)estado(fallidos.size?'Faltan '+fallidos.size+' cambios por guardar':'Guardado');if(fallidos.size&&!pendG){const ks=[...fallidos];fallidos.clear();ks.forEach(x=>{const [c,i2]=x.split('/');escribir(c,i2)})}}
+    else{fallidos.add(k);estado(err&&err.code==='quota_exceeded'?'Base llena':'No se pudo guardar ('+fallidos.size+'): se reintenta solo',true);if(err&&err.code==='invalid_argument'){aviso('No tenés permiso para guardar cambios en esta página.')}
+      setTimeout(()=>{if(fallidos.has(k)){fallidos.delete(k);escribir(col,id)}},30000)}
+    const otra=enCurso[k].otra;delete enCurso[k];if(otra)escribir(col,id)});
+  colaG=tarea.catch(()=>{});return tarea;
 }
+window.addEventListener('beforeunload',e=>{if(pendG||fallidos.size||Object.keys(tiempos).length){e.preventDefault();e.returnValue=''}});
 function guardarLocal(){try{localStorage.setItem('circuitos-hys-v0',JSON.stringify({plDb:S.plDb,circ:S.circ,marc:S.marc,capas:S.capas,aj:S.aj}));estado('Guardado en este navegador')}catch(e){estado('Sin guardar',true)}}
 function cargarLocal(){try{const d=JSON.parse(localStorage.getItem('circuitos-hys-v0')||'{}');Object.assign(S.plDb,d.plDb||{});Object.assign(S.circ,d.circ||{});Object.assign(S.marc,d.marc||{});Object.assign(S.capas,d.capas||{});Object.assign(S.aj,d.aj||{})}catch(e){}}
 function armarPlanos(){
@@ -3166,7 +3172,7 @@ const dlLocal={save:async({filename,data})=>{const u=URL.createObjectURL(data);c
 /* ---------- actualizar desde la planilla sin recargar ---------- */
 async function actualizarDesdePlanilla(){
   if(!(api&&api.url&&db)){aviso('Esta copia no está conectada a la planilla: no hay nada que actualizar.');return}
-  if(Object.keys(tiempos).length||Object.keys(enCurso).length){aviso('Hay cambios guardándose: esperá unos segundos y volvé a tocar «Actualizar».');return}
+  if(Object.keys(tiempos).length||Object.keys(enCurso).length||pendG||fallidos.size){aviso('Hay cambios guardándose: esperá unos segundos y volvé a tocar «Actualizar».');return}
   try{estado('Actualizando desde la planilla…');const j=await llamar({accion:'cargar'});const d=j.datos||{};
     for(const [col,src] of [['plDb',d.planos],['circ',d.circuitos],['marc',d.marcas],['capas',d.capas],['aj',d.ajustes]]){const o=S[col];for(const k of Object.keys(o))delete o[k];Object.assign(o,src||{})}
     const sel=S.pid,cap=S.cap;armarPlanos();llenarPlanos();if(S.pl[sel]){S.pid=sel;S.cap=S.capas[cap]?cap:''}
