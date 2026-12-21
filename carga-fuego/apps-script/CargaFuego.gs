@@ -603,9 +603,9 @@ function armarAnexo() {
       const filas = s.locales.filter(l => l.m2).slice().sort((a, b) => (b.carga || 0) * b.m2 - (a.carga || 0) * a.m2).map(l => [
         l.cod, l.nombre || l.servicio || 's/d', n2(l.m2), l.carga != null ? n0(l.carga * l.m2 * KCAL_MADERA) : 's/d', l.carga != null ? n0(l.carga * l.m2) : 's/d', n2(l.carga)]);
       filas.push(['Total calorías', '', '', n0(s.kg * KCAL_MADERA), '', '']);
-      filas.push(['Kilos de madera equivalente', '', '', '', n0(s.kg), '']);
-      filas.push(['Carga de fuego del sector (kg madera/m²)', '', '', '', '', n2(s.q)]);
-      filas.push(['Riesgo del sector', '', '', '', '', s.riesgoTxt]);
+      filas.push(['Kilos de madera equivalente', '', '', n0(s.kg), '', '']);
+      filas.push(['Carga de fuego del sector (kg madera/m²)', '', '', n2(s.q), '', '']);
+      filas.push(['Riesgo del sector', '', '', s.riesgoTxt, '', '']);
       const t = tabla(['Local', 'Descripción', 'm²', 'Calorías (kcal)', 'Madera eq. (kg)', 'Qf (kg/m²)'], filas, [36, 190, 44, 76, 62, 64], false);
       for (let i = t.getNumRows() - 4; i < t.getNumRows(); i++) { const row = t.getRow(i); for (let c = 0; c < row.getNumCells(); c++) { row.getCell(c).setBackgroundColor(FONDO); row.getCell(c).editAsText().setBold(true).setForegroundColor(AZUL); } }
       tabla(['Sector de incendio', 'Carga de fuego (kg/m²)', 'Riesgo', 'Resistencia al fuego', 'Potencial extintor'], [[nomSec(s.sector), n2(s.q), s.riesgoTxt, s.F + (s.vent === 'Mecánica' ? ' (ventilación mecánica)' : ' (ventilación natural)'), s.potA + ' · ' + s.potB]], [110, 70, 96, 110, 86], false);
@@ -630,6 +630,9 @@ function armarAnexo() {
   doc.saveAndClose();
   return { url: 'https://docs.google.com/document/d/' + doc.getId() + '/edit', fecha: ahora, sectores: secs.length };
 }
+
+
+/* Totales de cada sector: el valor va en la 4.ª columna. Después de rearmar el anexo, se unen las celdas (columnas 1-3 y 4-6) desde la API de Docs, como pidió Belén el 20/12/2026. */
 
 
 /* Carga en lote de elementos en la planilla de la herramienta de planos (mismo formato que su guardado) */
