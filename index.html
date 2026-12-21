@@ -2537,9 +2537,10 @@ const bajarPdf=async(ms)=>{const pre=C()?'Croquis':'Croquis circuitos',$m=$(ms);
     await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
     const {c,c2,W,H}=croqCache||(croqCache=await armarJ());
     const doc=new window.jspdf.jsPDF({orientation:W>H?'landscape':'portrait',unit:'mm',format:[W,H]});
-    doc.addImage(c.toDataURL('image/png'),'PNG',0,0,W,H,undefined,'FAST');
-    if(c2){doc.addPage([W,H],'landscape');doc.addImage(c2.toDataURL('image/png'),'PNG',0,0,W,H,undefined,'FAST')}
-    if($('#qAnxDet')&&$('#qAnxDet').checked&&!$('#qAnxDetL').hidden){$m.textContent='Armando el anexo con el detalle de los dispositivos…';const Wa=Math.max(W,H),Ha=Math.min(W,H);const pa=await armarAnexoDet(Wa,Ha,parseInt($('#qPg').value,10)+(c2?2:1));pa.forEach(cv=>{doc.addPage([Wa,Ha],'landscape');doc.addImage(cv.toDataURL('image/png'),'PNG',0,0,Wa,Ha,undefined,'FAST')})}
+    doc.addImage(c.toDataURL('image/jpeg',.93),'JPEG',0,0,W,H,undefined,'FAST');
+    if(c2){doc.addPage([W,H],'landscape');doc.addImage(c2.toDataURL('image/jpeg',.93),'JPEG',0,0,W,H,undefined,'FAST')}
+    if($('#qAnxDet')&&$('#qAnxDet').checked&&!$('#qAnxDetL').hidden){$m.textContent='Armando el anexo con el detalle de los dispositivos…';const Wa=Math.max(W,H),Ha=Math.min(W,H);const pa=await armarAnexoDet(Wa,Ha,parseInt($('#qPg').value,10)+(c2?2:1));for(let i=0;i<pa.length;i++){$m.textContent=`Sumando el anexo: hoja ${i+1} de ${pa.length}…`;await new Promise(r=>setTimeout(r,0));doc.addPage([Wa,Ha],'landscape');doc.addImage(pa[i].toDataURL('image/jpeg',.93),'JPEG',0,0,Wa,Ha,undefined,'FAST')}}
+    $m.textContent='Guardando el PDF…';await new Promise(r=>setTimeout(r,0));
     await dl.save({filename:nombreArchivo(pre)+'.pdf',data:doc.output('blob')});
     $m.textContent='Croquis descargado. Abrilo y imprimilo en «Tamaño real» o «100 %», en hoja '+(Math.max(W,H)>300?'A3':'A4')+(W<H?' vertical':'')+'.';
   }catch(e){$m.textContent=e&&e.code==='declined'?'Descarga cancelada.':'No se pudo armar el croquis: '+(e&&e.message||e)}
@@ -2548,14 +2549,14 @@ $('#qPdf').onclick=()=>bajarPdf('#qMsg');
 $('#qTodos').onclick=async()=>{const $m=$('#qMsg');if(!dl){$m.textContent='La descarga no está disponible en esta vista.';return}
   if(!cqMetaOk($m))return;const aq=marcsPlano().filter(q=>q.tipo==='aqui').sort((a,b)=>(+a.n||0)-(+b.n||0));const ok=aq.filter(q=>q.mira!=null),falta=aq.length-ok.length;if(!ok.length){$m.textContent='Ningún «Usted está aquí» tiene marcada la pared del cartel.';return}
   const prev=$('#qQue').value;try{await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');let doc=null;
-    for(let i=0;i<ok.length;i++){$m.textContent=`Armando el cartel ${i+1} de ${ok.length}…`;$('#qQue').value='aqui:'+ok[i].id;ponerQue();croqCache=null;CQPG=i;const {c,W,H}=await armarCroquis();if(!doc)doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[W,H]});else doc.addPage([W,H],'landscape');doc.addImage(c.toDataURL('image/png'),'PNG',0,0,W,H,undefined,'FAST')}
+    for(let i=0;i<ok.length;i++){$m.textContent=`Armando el cartel ${i+1} de ${ok.length}…`;$('#qQue').value='aqui:'+ok[i].id;ponerQue();croqCache=null;CQPG=i;const {c,W,H}=await armarCroquis();if(!doc)doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[W,H]});else doc.addPage([W,H],'landscape');doc.addImage(c.toDataURL('image/jpeg',.93),'JPEG',0,0,W,H,undefined,'FAST')}
     await dl.save({filename:nombreArchivo('Carteles de evacuacion')+'.pdf',data:doc.output('blob')});$m.textContent=`PDF con ${ok.length} cartel${ok.length>1?'es':''} descargado.`+(falta?` ${falta} sin pared marcada no se incluyeron.`:'')}
   catch(e){$m.textContent=e&&e.code==='declined'?'Descarga cancelada.':'No se pudo armar: '+(e&&e.message||e)}
   finally{$('#qQue').value=prev;ponerQue();croqCache=null;CQPG=0}};
 $('#qServ').onclick=async()=>{const $m=$('#qMsg');if(!dl){$m.textContent='La descarga no está disponible en esta vista.';return}
   if(!cqMetaOk($m))return;const ls=secsK(C()).filter(x=>x.zona&&x.zona.length>2);if(!ls.length){$m.textContent='No hay servicios con zona marcada.';return}
   const prev=$('#qQue').value;try{await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');let doc=null;
-    for(let i=0;i<ls.length;i++){$m.textContent=`Armando el servicio ${i+1} de ${ls.length}…`;$('#qQue').value='sec:'+ls[i].id;ponerQue();croqCache=null;CQPG=i;const {c,W,H}=await armarCroquis();if(!doc)doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[W,H]});else doc.addPage([W,H],'landscape');doc.addImage(c.toDataURL('image/png'),'PNG',0,0,W,H,undefined,'FAST')}
+    for(let i=0;i<ls.length;i++){$m.textContent=`Armando el servicio ${i+1} de ${ls.length}…`;$('#qQue').value='sec:'+ls[i].id;ponerQue();croqCache=null;CQPG=i;const {c,W,H}=await armarCroquis();if(!doc)doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[W,H]});else doc.addPage([W,H],'landscape');doc.addImage(c.toDataURL('image/jpeg',.93),'JPEG',0,0,W,H,undefined,'FAST')}
     await dl.save({filename:nombreArchivo('Planos de evacuacion por servicio')+'.pdf',data:doc.output('blob')});$m.textContent=`PDF con ${ls.length} servicio${ls.length>1?'s':''} descargado.`}
   catch(e){$m.textContent=e&&e.code==='declined'?'Descarga cancelada.':'No se pudo armar: '+(e&&e.message||e)}
   finally{$('#qQue').value=prev;ponerQue();croqCache=null;CQPG=0}};
