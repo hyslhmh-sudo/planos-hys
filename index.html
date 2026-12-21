@@ -451,6 +451,7 @@ dialog p,dialog li{font-size:14px}
   <ul>
     <li>Elegí el tipo y tocá «Dibujar circuito nuevo». Tocá el punto de partida y cada quiebre del recorrido, en el orden en que se recorre. Terminá con «Terminar» o Enter.</li>
     <li>Las flechas marcan el sentido. «Invertir sentido» lo da vuelta.</li>
+    <li><b>Rutas de evacuación (21-12-2026):</b> llevan varias flechas seguidas a lo largo de todo el recorrido (en pantalla y en el croquis) y una flecha en la punta, que entra a la puerta. Toda ruta de evacuación termina en una puerta o salida: al terminar de dibujarla, si hay una puerta marcada a menos de 4 m de la punta (puerta, puerta de dos hojas, corrediza, antipánico, vano, salida de emergencia, acceso o las puertas por modelo del relevamiento), la punta se lleva sola a esa puerta, con un último tramo a 90°. Si no hay ninguna, avisa; el panel de la ruta dice en qué puerta termina o muestra «No termina en una puerta» con el botón «Terminar en la puerta más cercana». Las puertas que solo están dibujadas en la imagen del plano no cuentan: hay que marcarlas.</li>
     <li>Con la <b>escuadra</b> activada los tramos quedan horizontales o verticales. Desactivala para una diagonal.</li>
     <li>Con el circuito seleccionado: arrastrá los cuadraditos para mover puntos, el círculo celeste de cada tramo para agregar uno, y tocá dos veces un cuadradito para quitarlo. «Seguir dibujando» agrega tramos al final.</li>
     <li>Los circuitos <b>sucios</b> van en línea cortada y los <b>limpios</b> en línea llena. Cada tipo trae su color y se puede cambiar.</li>
@@ -1154,14 +1155,26 @@ function cruces(lista){
   return out;
 }
 const faseTipo=tp=>{const f={'res-pat':.3,'res-pel':.7,'res-com':.5,'res-rec':.15,'res-regu':.85};if(f[tp]!=null)return f[tp];let h=0;for(const ch of String(tp||''))h=(h*31+ch.charCodeAt(0))%997;return .2+(h%7)/10};
+/* ---------- rutas de evacuación: siempre terminan en una puerta ---------- */
+const PTA_EV=['pta','pta2','ptac','pta-em','vano','pmed','sal','acc','pap','pm1','pm1a','pm2','pm3','pm4','pm5','pmpp','pmj'];
+const tolPtaEv=p=>p&&p.escala?4*p.escala:80;
+function puertaCerca(pid,q,tol){let best=null;for(const m of Object.values(S.marc)){if(m.pid!==pid||!PTA_EV.includes(m.tipo)||!(isFinite(+m.x)&&isFinite(+m.y)))continue;const d=Math.hypot(+m.x-q[0],+m.y-q[1]);if(d<=tol&&(!best||d<best.d))best={m,d}}return best}
+/* lleva la punta de la ruta a la puerta: si hace falta, agrega un último tramo a 90° que entra a la puerta */
+function finEnPuerta(c){const p=S.pl[c.pid];if(!c||!esEvT(c.tipo)||(c.pts||[]).length<2)return null;const L=c.pts[c.pts.length-1],pr=puertaCerca(c.pid,L,tolPtaEv(p));if(!pr)return null;
+  const D=[Math.round(+pr.m.x),Math.round(+pr.m.y)],A=c.pts[c.pts.length-2],pts=c.pts.slice(0,-1),e=p&&p.escala?p.escala:20;
+  if(Math.hypot(D[0]-L[0],D[1]-L[1])<.3*e)pts.push(D);else if(Math.abs(L[1]-A[1])<=Math.abs(L[0]-A[0])){pts.push([D[0],L[1]]);pts.push(D)}else{pts.push([L[0],D[1]]);pts.push(D)}
+  const lim=[];pts.forEach(q=>{const u=lim[lim.length-1];if(!u||Math.hypot(u[0]-q[0],u[1]-q[1])>1)lim.push(q)});return{pts:lim,pta:pr.m.id}}
+const ptaFin=c=>{if(!c||!esEvT(c.tipo)||(c.pts||[]).length<2)return null;const L=c.pts[c.pts.length-1],pr=puertaCerca(c.pid,L,(S.pl[c.pid]&&S.pl[c.pid].escala?.4*S.pl[c.pid].escala:8));return pr?pr.m:null};
+/* posiciones de las flechas en un tramo (0 a 1). Evacuación: varias flechas seguidas y una en la punta, que llega a la puerta */
+const esEvT=tp=>/^evac/.test(tp||'');
+const tsFlechas=(L,paso,min,fz,tp,ult)=>{if(esEvT(tp)){const pe=paso*.32,ts=[];if(L<min*.5)return ult?[1]:ts;const n=Math.max(1,Math.round(L/pe));for(let j=0;j<n;j++){const t=(j+.5)/n;if(!ult||L*(1-t)>pe*.45)ts.push(t)}if(ult)ts.push(1);return ts}
+  if(L<min)return [];const n=Math.max(1,Math.floor(L/paso)),ts=[];for(let j=1;j<=n;j++)ts.push((j-1+fz)/n);return ts};
 const flechas=(pts,k,tam,tp)=>{const fz=faseTipo(tp);
   let s='';
   for(let i=1;i<pts.length;i++){
     const a=pts[i-1],b=pts[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]);
-    if(L*k<46)continue;
-    const n=Math.max(1,Math.floor(L*k/260));
-    for(let j=1;j<=n;j++){
-      const t=(j-1+fz)/n,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    for(const t0 of tsFlechas(L*k,260,46,fz,tp,i===pts.length-1)){
+      const t=t0===1?Math.max(0,1-tam/(L||1)):t0,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
       s+=`M${x+Math.cos(ang)*tam},${y+Math.sin(ang)*tam}L${x+Math.cos(ang+2.5)*tam},${y+Math.sin(ang+2.5)*tam}L${x+Math.cos(ang-2.5)*tam},${y+Math.sin(ang-2.5)*tam}Z`;
     }
   }
@@ -1630,6 +1643,7 @@ function detalle0(){
     <div class="campo">Color<input id="cCol" type="color" value="${esc(c.color)}"></div>
     <div class="campo">Flechas<select id="cFl"><option value="si" ${c.flechas!==false?'selected':''}>Mostrar sentido</option><option value="no" ${c.flechas===false?'selected':''}>Sin flechas</option></select></div></div>
     ${esCons(c)?'':esRes(c)?'<p class="nota" style="margin:6px 0">Rutas de residuos: las de la misma corriente se unen solas donde se juntan y siguen como una sola línea hasta el depósito; las de otra corriente van al lado. Al dibujar, los puntos se pegan a las rutas que ya están. Si quedaron torcidas o separadas, usá «Alinear rutas» en la lista de circuitos.</p>':`<div class="campo" style="background:#F4F8FA;border:1px solid var(--linea);border-radius:10px;padding:8px"><label style="display:flex;gap:6px;align-items:center;font-size:14px;color:var(--azul)"><input id="cUnir" type="checkbox" ${c.unir?'checked':''}>Unificar con las otras rutas de «${esc(tipo(c.tipo).n)}»</label><span>Donde varias rutas de este tipo pasan por el mismo pasillo se dibuja una sola línea (tronco) y las demás se le suman como ramas. Cada ruta guarda su recorrido, su largo y sus datos.</span><div class="fila" style="margin-top:6px;align-items:center"><button id="cUnirTodas" type="button"><span class="ms">merge</span>Unificar todas las de este tipo</button>${circsPlano().some(x=>x.tipo===c.tipo&&x.unir)?'<button id="cSepTodas" type="button"><span class="ms">call_split</span>Separar todas</button>':''}</div>${P().escala?`<div class="fila" style="margin-top:6px;align-items:center">Unir si están a menos de <input id="cUnirTol" inputmode="decimal" value="${String(+P().unirTol||1.2).replace('.',',')}" style="width:56px;padding:5px;border:1px solid var(--linea);border-radius:8px" aria-label="Distancia para unir en metros"> m</div>`:'<span>El plano no tiene escala: se unen las líneas que pasan muy cerca.</span>'}</div>`}
+    ${esEvT(c.tipo)?(()=>{const pf=ptaFin(c);return pf?`<p class="nota" style="margin:6px 0">Termina en la puerta <b>${esc(nomPta(pf))}</b>.</p>`:`<p class="nota" style="margin:6px 0;color:#B3261E"><b>No termina en una puerta.</b> Toda ruta de evacuación termina en una puerta o salida. «Terminar en la puerta más cercana» lleva la punta a la puerta marcada más cercana (hasta 4 m); si no hay ninguna, marcala primero.</p><div class="fila" style="margin-bottom:6px"><button id="cFinPta"><span class="ms">door_open</span>Terminar en la puerta más cercana</button></div>`})():''}
     <div class="campo">Observaciones<textarea id="cO">${esc(c.obs||'')}</textarea></div>
     <div class="fila"><button id="cSeguir"><span class="ms">timeline</span>Seguir dibujando</button><button id="cInv"><span class="ms">swap_horiz</span>Invertir sentido</button><button id="cEnd"><span class="ms">square_foot</span>Enderezar a 90°</button>${esCons(c)?'':'<button id="cCen" title="Lleva cada tramo al medio del pasillo; las rutas sucias, a 2/3 del ancho a la derecha"><span class="ms">align_horizontal_center</span>Centrar en el pasillo</button>'}<button id="cDup"><span class="ms">content_copy</span>Duplicar</button><button id="cVis"><span class="ms">${c.visible===false?'visibility':'visibility_off'}</span>${c.visible===false?'Mostrar':'Ocultar'}</button><button id="cDel" class="peligro"><span class="ms">delete</span>Eliminar</button></div>`;
     if(esEmer(c))['#cC','#cH','#cF','#cR','#cM'].forEach(x=>{const e=$(x);if(e&&e.closest('.campo'))e.closest('.campo').style.display='none'});
@@ -1647,6 +1661,7 @@ function detalle0(){
     const cut=$('#cUnirTodas');if(cut)cut.onclick=()=>todasU(true);const cst=$('#cSepTodas');if(cst)cst.onclick=()=>todasU(false);
     const ctl=$('#cUnirTol');if(ctl)ctl.addEventListener('change',e=>{const v=parseFloat(e.target.value.replace(',','.'));if(v>0&&v<=10){editarPlano({unirTol:v});pintar()}else{e.target.value=String(+P().unirTol||1.2).replace('.',',');aviso('Escribí una distancia en metros entre 0,1 y 10.')}});
     $('#cSeguir').onclick=()=>iniciarModo('seguir');
+    {const bf=$('#cFinPta');if(bf)bf.onclick=()=>{const r=finEnPuerta(c);if(!r){aviso('No hay ninguna puerta marcada a menos de 4 m de la punta de la ruta. Marcá la puerta o la salida y volvé a tocar el botón.');return}editarCirc(c.id,{pts:r.pts,pta:r.pta},true);$('#det').dataset.id='';pintar();panel();aviso('Listo: la ruta termina en «'+nomPta(S.marc[r.pta])+'».')}}
     $('#cInv').onclick=()=>{editarCirc(c.id,{pts:c.pts.slice().reverse()},true);aviso('Sentido invertido.')};
     {const cc=$('#cCen');if(cc)cc.onclick=async()=>{cc.disabled=true;const n=await centrarRutas([c]);$('#det').dataset.id='';pintar();panel();avisoCentro(n)}}
     $('#cEnd').onclick=()=>{const q=c.pts.map(x=>x.slice());for(let i=1;i<q.length;i++)q[i]=orto(q[i-1],q[i]);editarCirc(c.id,{pts:q},true)};
@@ -1864,8 +1879,10 @@ function terminar(){
     if(S.draft.length<(t.area?3:2)){aviso(t.esc?'Marcá las 4 esquinas de la escalera.':t.area?'Marcá al menos tres esquinas del área a borrar.':'Un circuito necesita al menos dos puntos.');return}
     const n=circsPlano().filter(c=>c.tipo===t.id).length+1;
     const c={id:uid(),pid:S.pid,cap:t.cons?'':(S.cap||''),esp:t.cons||'',tipo:t.id,nombre:t.n.replace(' (al plano base)','')+(n>1?' '+n:''),color:t.c,cond:t.cond,flechas:true,unir:circsPlano().some(x=>x.tipo===t.id&&x.unir),pts:S.draft.map(q=>q.map(Math.round)),horario:'',frecuencia:'',responsable:'',medio:'',obs:'',visible:true,creado:Date.now()};
-    S.circ[c.id]=c;anotar('circuitos',c.id,null);guardar('circuitos',c.id);S.sel={t:'c',id:c.id};if(!t.cons&&!t.goma)anclarRutas([c],true).then(n=>{if(n>0){pintar();panel()}});
-    salirModo();aviso(t.esc?'Escalera guardada en el plano base.':t.goma?'Borrado en el plano base (con «Editar plano base» se ve el borde amarillo). Para deshacerlo, tocá ese borde y «Borrar».':t.cons?'Guardado en el plano base: se ve en todos los archivos. El espesor se cambia en el panel.':'Circuito guardado. Si es de residuos, toma los datos de la ficha de retiro del establecimiento.');
+    let evFin=null;if(esEvT(c.tipo)){evFin=finEnPuerta(c);if(evFin)Object.assign(c,evFin)}
+    S.circ[c.id]=c;anotar('circuitos',c.id,null);guardar('circuitos',c.id);S.sel={t:'c',id:c.id};if(!t.cons&&!t.goma)anclarRutas([c],true).then(n=>{if(n>0){if(esEvT(c.tipo)){const r=finEnPuerta(c);if(r){Object.assign(c,r);guardar('circuitos',c.id)}}pintar();panel()}});
+    if(esEvT(c.tipo)){salirModo();aviso(evFin?'Ruta de evacuación guardada: termina en «'+nomPta(S.marc[evFin.pta])+'».':'Ruta guardada, pero no termina en una puerta: no hay ninguna puerta marcada a menos de 4 m de la punta. Marcá la puerta (o la salida) y tocá «Terminar en la puerta más cercana» en el panel de la ruta.');}else{
+    salirModo();aviso(t.esc?'Escalera guardada en el plano base.':t.goma?'Borrado en el plano base (con «Editar plano base» se ve el borde amarillo). Para deshacerlo, tocá ese borde y «Borrar».':t.cons?'Guardado en el plano base: se ve en todos los archivos. El espesor se cambia en el panel.':'Circuito guardado. Si es de residuos, toma los datos de la ficha de retiro del establecimiento.');}
   }else if(S.modo==='pmed'){salirModo();
   }else if(S.modo==='zonac'){
     if(S.draft.length<3){aviso('Marcá al menos tres esquinas del área.');return}
@@ -1889,7 +1906,7 @@ function terminar(){
     aviso(campo==='recorte'?'Contorno guardado: lo de afuera no sale en el croquis. La línea punteada se ve solo con «Contorno para el croquis» abierto.':'Zona quitada del croquis.');
   }else if(S.modo==='seguir'){
     const c=S.circ[S.sel.id];
-    if(c&&S.draft.length){anotar('circuitos',c.id,c);c.pts=c.pts.concat(S.draft.map(q=>q.map(Math.round)));guardar('circuitos',c.id)}
+    if(c&&S.draft.length){anotar('circuitos',c.id,c);c.pts=c.pts.concat(S.draft.map(q=>q.map(Math.round)));if(esEvT(c.tipo)){const r=finEnPuerta(c);if(r)Object.assign(c,r)}guardar('circuitos',c.id)}
     salirModo();
   }else if(S.modo==='cal'){
     const v=parseFloat(String($('#calM')?.value||'').replace(',','.'));
@@ -2398,7 +2415,7 @@ async function armarCroquis(){
   for(const cl of callesQ){const t0=T([cl.x,cl.y]),tz=Math.max(u(2.4),tamCalle(p)*k);let t=t0,txt=cl.n,rot=angLee(cl.a,G);const fx=t0[0]<ox?-1:t0[0]>ox+u(mw)?1:0,fy=t0[1]<oy?-1:t0[1]>oy+u(mh)?1:0;if(fx||fy){g.font=`italic 600 ${tz}px "Plus Jakarta Sans",Helvetica,Arial,sans-serif`;const vert=fx&&!fy;rot=vert?(fx<0?-90:90):0;txt=(fy<0?'↑ ':fy>0?'↓ ':fx<0?'↑ ':'↑ ')+cl.n;const hw=g.measureText(txt).width/2+u(2),mg=tz*.9;t=vert?[fx<0?ox+mg:ox+u(mw)-mg,Math.min(Math.max(t0[1],oy+hw),oy+u(mh)-hw)]:[Math.min(Math.max(t0[0],ox+hw),ox+u(mw)-hw),fy<0?oy+mg:oy+u(mh)-mg]}g.save();g.translate(t[0],t[1]);g.rotate(rot*Math.PI/180);g.font=`italic 600 ${tz}px "Plus Jakarta Sans",Helvetica,Arial,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=tz*.28;g.strokeStyle='#fff';g.strokeText(txt,0,0);g.fillStyle='#4A5560';g.fillText(txt,0,0);g.restore()}
   for(const ci of [...csCons.filter(esGoma),...csCons.filter(x=>!esGoma(x))]){if(ci.pts.length<2)continue;if(esArea(ci)){if(ci.pts.length<3)continue;g.fillStyle='#fff';g.beginPath();ci.pts.forEach((q,i)=>{const t=T(q);i?g.lineTo(t[0],t[1]):g.moveTo(t[0],t[1])});g.closePath();g.fill();if(esEsc(ci)){g.strokeStyle='#0D313F';g.lineWidth=2;g.stroke();g.lineWidth=1;for(const [a,b] of pasosEsc(ci.pts)){const ta=T(a),tb=T(b);g.beginPath();g.moveTo(ta[0],ta[1]);g.lineTo(tb[0],tb[1]);g.stroke()}}continue}g.strokeStyle=ci.color;g.lineWidth=espPx(ci)*k;g.lineJoin='miter';g.lineCap='square';g.beginPath();ci.pts.forEach((q,i)=>{const t=T(q);i?g.lineTo(t[0],t[1]):g.moveTo(t[0],t[1])});g.stroke()}
   const lw=u(.9);
-  const flechasQ=(pts,col,tp)=>{const fz=faseTipo(tp);g.fillStyle=col;for(let i=1;i<pts.length;i++){const a=T(pts[i-1]),b=T(pts[i]),L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<u(10))continue;const n=Math.max(1,Math.floor(L/u(55)));for(let j=1;j<=n;j++){const t=(j-1+fz)/n,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,an=Math.atan2(b[1]-a[1],b[0]-a[0]),s=u(2.1);g.beginPath();g.moveTo(x+Math.cos(an)*s,y+Math.sin(an)*s);g.lineTo(x+Math.cos(an+2.5)*s,y+Math.sin(an+2.5)*s);g.lineTo(x+Math.cos(an-2.5)*s,y+Math.sin(an-2.5)*s);g.fill()}}};
+  const flechasQ=(pts,col,tp)=>{const fz=faseTipo(tp);g.fillStyle=col;for(let i=1;i<pts.length;i++){const a=T(pts[i-1]),b=T(pts[i]),L=Math.hypot(b[0]-a[0],b[1]-a[1]);for(const t0 of tsFlechas(L,u(55),u(10),fz,tp,i===pts.length-1)){const t=t0===1?Math.max(0,1-u(2.1)/(L||1)):t0,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,an=Math.atan2(b[1]-a[1],b[0]-a[0]),s=u(2.1);g.beginPath();g.moveTo(x+Math.cos(an)*s,y+Math.sin(an)*s);g.lineTo(x+Math.cos(an+2.5)*s,y+Math.sin(an+2.5)*s);g.lineTo(x+Math.cos(an-2.5)*s,y+Math.sin(an-2.5)*s);g.fill()}}};
   const csD=conExtra(cs),gruposQ=gruposUnir(csD),enRedQ=new Set(gruposQ.flat().map(c=>c.id)),ladoQ=ladoTipos(csD,Math.max(tolUnir(p)*.6,lw*1.5/k)),pasoQ=pasoRes(lw*2.1/k,ladoQ,p),lwR=Math.min(lw,pasoQ*k*.8);
   for(const gr of gruposQ){const c0=gr[0],lwG=esRes(c0)?lwR:lw;g.strokeStyle=c0.color;g.lineWidth=lwG;g.lineJoin='round';g.lineCap='round';for(const ch0 of redUnida(gr,tolUnir(p))){const ch={...ch0,pts:desplSeg(ch0.pts,c0.tipo,ladoQ,pasoQ)};g.setLineDash(c0.cond==='sucio'?[lw*3,lw*1.8]:c0.cond==='neutro'?[lw*.4,lw*1.6]:[]);g.beginPath();ch.pts.forEach((q,i)=>{const t=T(q);i?g.lineTo(t[0],t[1]):g.moveTo(t[0],t[1])});g.stroke();g.setLineDash([]);if(!ch.dos&&gr.some(c=>c.flechas!==false))flechasQ(ch.pts,c0.color,c0.tipo)}}
   for(const ci of csD){
@@ -2407,7 +2424,7 @@ async function armarCroquis(){
     g.strokeStyle=ci.color;g.lineWidth=ci.tipo==='evac-alt'?lw*.7:(ci.tipo==='evac'?u(1):lw);g.lineJoin='round';g.lineCap='round';
     g.setLineDash(ci.cond==='sucio'?[lw*3,lw*1.8]:ci.cond==='neutro'?[lw*.4,lw*1.6]:[]);
     const pq=desplSeg(ci.pts,ci.tipo,ladoQ,pasoQ);if(ci.cond==='sucio'||ci.cond==='neutro'){g.lineCap='butt';for(let i=1;i<pq.length;i++){const a=T(pq[i-1]),b=T(pq[i]);g.lineDashOffset=faseSeg(a,b);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}g.lineDashOffset=0;g.lineCap='round'}else{g.beginPath();pq.forEach((q,i)=>{const t=T(q);i?g.lineTo(t[0],t[1]):g.moveTo(t[0],t[1])});g.stroke()}g.setLineDash([]);
-    if(ci.flechas!==false){const fz=faseTipo(ci.tipo);g.fillStyle=ci.color;for(let i=1;i<pq.length;i++){const a=T(pq[i-1]),b=T(pq[i]),L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<u(10))continue;const n=Math.max(1,Math.floor(L/u(55)));for(let j=1;j<=n;j++){const t=(j-1+fz)/n,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,an=Math.atan2(b[1]-a[1],b[0]-a[0]),s=u(2.1);g.beginPath();g.moveTo(x+Math.cos(an)*s,y+Math.sin(an)*s);g.lineTo(x+Math.cos(an+2.5)*s,y+Math.sin(an+2.5)*s);g.lineTo(x+Math.cos(an-2.5)*s,y+Math.sin(an-2.5)*s);g.fill()}}}
+    if(ci.flechas!==false){const fz=faseTipo(ci.tipo);g.fillStyle=ci.color;for(let i=1;i<pq.length;i++){const a=T(pq[i-1]),b=T(pq[i]),L=Math.hypot(b[0]-a[0],b[1]-a[1]);for(const t0 of tsFlechas(L,u(55),u(10),fz,ci.tipo,i===pq.length-1)){const t=t0===1?Math.max(0,1-u(2.1)/(L||1)):t0,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,an=Math.atan2(b[1]-a[1],b[0]-a[0]),s=u(2.1);g.beginPath();g.moveTo(x+Math.cos(an)*s,y+Math.sin(an)*s);g.lineTo(x+Math.cos(an+2.5)*s,y+Math.sin(an+2.5)*s);g.lineTo(x+Math.cos(an-2.5)*s,y+Math.sin(an-2.5)*s);g.fill()}}}
     const s0=T(ci.pts[0]);g.fillStyle='#fff';g.strokeStyle=ci.color;g.lineWidth=lw*.8;g.beginPath();g.arc(s0[0],s0[1],u(1.4),0,7);g.fill();g.stroke();
   }
   for(const x of xs){const t=T(x.p);g.strokeStyle='#F2A900';g.lineWidth=u(.7);g.fillStyle='rgba(242,169,0,.25)';g.beginPath();g.arc(t[0],t[1],u(3),0,7);g.fill();g.stroke();g.fillStyle='#7a5200';g.font=F(700,3.6);g.textAlign='center';g.textBaseline='middle';g.fillText('!',t[0],t[1]);g.textAlign='left'}
