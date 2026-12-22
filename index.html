@@ -467,6 +467,7 @@ dialog p,dialog li{font-size:14px}
   <ul>
     <li>Elegí el tipo y tocá «Dibujar circuito nuevo». Tocá el punto de partida y cada quiebre del recorrido, en el orden en que se recorre. Terminá con «Terminar» o Enter.</li>
     <li>Las flechas marcan el sentido. «Invertir sentido» lo da vuelta.</li>
+    <li><b>Ancho de pasillos en las rutas de evacuación (22-12-2026):</b> en el panel de cada ruta de evacuación, «Medir ancho» mide en el plano base el ancho del pasillo de pared a pared cada 0,5 m y guarda el menor que se mantiene al menos 1,5 m (lo más corto, como una puerta o un marco, se controla con el ancho de la puerta). No mide los primeros ni los últimos 2 m. Si da menos de 1,10 m (dos unidades de ancho de salida, Dto. 351/79, Anexo VII) lo marca en rojo para revisar en el lugar. «Ver dónde» acerca el plano a ese tramo. «Medir todas las rutas de evacuación del archivo» las mide de una vez. Las puertas antipánico del HMH tienen el ancho medido en el DWG conforme a obra (campo ancho y observación).</li>
     <li><b>Ajustar carteles (22-12-2026):</b> botón «Ajustar carteles» de la barra de arriba. Con el botón activado, cada ícono (extintor, pulsador, hidrante, cartel de salida…) muestra un puntito rojo en su lugar real. Arrastrá el puntito rojo hasta donde está de verdad el elemento (por ejemplo, la pared) y arrastrá el ícono hasta donde querés que se vea, sin tapar rutas ni puertas. Quedan unidos por una línea roja fina, en pantalla y en el croquis, y el croquis respeta tu ubicación (no lo corre solo). En el panel del ícono, «Volver el ícono a su punto» lo junta otra vez con su lugar real. Para dejar de ajustar, tocá de nuevo el botón.</li>
     <li><b>Extintores, pulsadores e hidrantes en el croquis (22-12-2026):</b> se dibujan en el lugar donde están marcados. Si alguno cae encima de una ruta de evacuación, en el croquis se corre al lugar libre más cercano y queda unido a su lugar real con una línea fina; para que salga exactamente donde querés, movelo en el plano a su pared. Los ascensores que forman una misma caja llevan un solo símbolo de prohibido. Los textos libres del plano base (por ejemplo «INGRESO GENERAL») se ven en todos los archivos y croquis.</li>
     <li><b>Plano de evacuación (22-12-2026):</b> cuando el archivo tiene solo rutas de evacuación, el croquis suma solo los extintores, hidrantes, pulsadores de alarma y escaleras del plano (aunque estén en otros archivos; no los que están «sin posición»), tacha los ascensores con el símbolo de prohibido, y la leyenda no lista las rutas: trae la instrucción «Seguí la línea verde, en el sentido de las flechas, hasta la salida más cercana», «Prohibido usar los ascensores», en planta alta «Bajá por las escaleras», los elementos de seguridad con su cantidad y los teléfonos.</li>
@@ -1439,6 +1440,7 @@ function pintar(){
     const t=mtipo(m.tipo),es=sel&&sel.t==='m'&&sel.id===m.id;
     const gm=t.f==='norte'?(norteDe(p)||0):t.f==='ico'?(+m.rot||0)-(t.dir?0:G):t.f==='txt'?(+m.rot||0)-G:-G;const [gx,gy]=icoPos(m);if(gx!==m.x||gy!==m.y)h+=`<path d="M${m.x},${m.y}L${gx},${gy}" stroke="#D32F2F" stroke-width="${2/k}" style="pointer-events:none"/>`;h+=`<g data-m="${esc(m.id)}" style="cursor:${S.bloq?'pointer':'grab'}"${gm?` transform="rotate(${gm} ${gx} ${gy})"`:''}>${simb(t,gx,gy,t.f==='ico'?radioIco(m,t,rPant(p,k),p):(t.f==='txt'?(+m.tam||14):rPant(p,k)*12/13),etqM(m),es,k,m)}${t.etq?(()=>{const izq=m.tipo==='aqui'&&m.mira!=null&&Math.cos((+m.mira+G)*Math.PI/180)>.35;return `<text x="${izq?m.x-16/k:m.x+16/k}" y="${m.y+5/k}" font-size="${13/k}" font-weight="700" fill="#C62828" text-anchor="${izq?'end':'start'}">${esc(t.etq)}</text>`})():''}<title>${esc(m.n+' · '+(m.cod?m.cod+' · ':'')+(m.nombre||t.n))}</title></g>`;
   }
+  if(S.verAncho&&S.sel&&S.circ[S.sel.id])h+=`<circle cx="${S.verAncho[0]}" cy="${S.verAncho[1]}" r="${14/k}" fill="none" stroke="#B71C1C" stroke-width="${3/k}" style="pointer-events:none"/>`;
   for(const m of marcsPlano()){if(!ajustable(m))continue;const [gx,gy]=icoPos(m);if(!S.ajC&&gx===m.x&&gy===m.y)continue;h+=`<circle data-pr="${esc(m.id)}" cx="${m.x}" cy="${m.y}" r="${(S.ajC?3.5:2.5)/k}" fill="#D32F2F" stroke="#fff" stroke-width="${1.5/k}" style="${S.ajC?'cursor:move':'pointer-events:none'}"><title>Lugar real · ${esc(m.nombre||mtipo(m.tipo).n)}</title></circle>`}
   if(sel&&sel.t==='c'&&!S.modo){
     const c=S.circ[sel.id];
@@ -1709,7 +1711,7 @@ function detalle0(){
     const c=S.circ[s.id];if(!c){S.sel=null;d.innerHTML='';return}
     const m=metros(c);
     d.innerHTML=`<h2><span class="ms">edit</span>Circuito seleccionado${m?`<span class="n">${m.toFixed(1)} m</span>`:''}</h2>
-    <div class="campo">Nombre<input id="cN" value="${esc(c.nombre)}"></div>
+    <div class="campo">Nombre<input id="cN" value="${esc(c.nombre)}"></div>${htmlAnchoRuta(c)}
     <div class="dos"><div class="campo">Tipo (tema · subtema)<select id="cT">${optsTipos(c.tipo,!esCons(c))}${tiposTodos().some(t=>t.id===c.tipo)?'':`<option value="${esc(c.tipo)}" selected>${esc(c.tipo)}</option>`}</select></div>
     <div class="campo">Condición<select id="cC">${Object.entries(COND).map(([k,v])=>`<option value="${k}" ${k===c.cond?'selected':''}>${v}</option>`).join('')}</select></div>
     ${esCons(c)?`<div class="campo">Espesor (cm)<input id="cEsp" inputmode="decimal" value="${esc(c.esp||tipo(c.tipo).cons)}"></div><p class="nota">${P().escala?'Se dibuja a escala.':'Plano sin escala: el grosor es fijo (más fino el durlock). Calibrá la escala con la regla para dibujar a tamaño real.'}</p>`:''}
@@ -1734,7 +1736,11 @@ function detalle0(){
     $('#det').querySelectorAll('[data-cex]').forEach(b=>b.onchange=()=>editarCirc(c.id,{extra:[...$('#det').querySelectorAll('[data-cex]:checked')].map(x=>x.dataset.cex)},true));
     {const pega=(v,fin)=>{const m=S.marc[v];if(!m||m.pid!==c.pid||!c.pts||!c.pts.length)return{};const pts=c.pts.map(q=>q.slice());pts[fin?pts.length-1:0]=[m.x,m.y];return{pts}};const co=$('#cOrig');if(co)co.onchange=e=>editarCirc(c.id,{orig:e.target.value,...pega(e.target.value,false)},true);const cd=$('#cDest');if(cd)cd.onchange=e=>editarCirc(c.id,{dest:e.target.value,...pega(e.target.value,true)},true)}
     const edS=(sel,campo)=>{if($(sel))ed(sel,campo)};
-    $('#cN').addEventListener('input',e=>editarCirc(c.id,{nombre:e.target.value,nomMan:!!e.target.value.trim()}));edS('#cH','horario');edS('#cF','frecuencia');edS('#cR','responsable');edS('#cM','medio');ed('#cO','obs');ed('#cCol','color');
+    $('#cN').addEventListener('input',e=>editarCirc(c.id,{nombre:e.target.value,nomMan:!!e.target.value.trim()}));
+    {const b1=$('#cAnch'),bT=$('#cAnchT'),bV=$('#cAnchV');
+     if(b1)b1.onclick=async()=>{try{estado('Midiendo el ancho del pasillo…');const r=await medirAnchoRuta(c);editarCirc(c.id,r,true);aviso(r.anchoMin?`Ancho mínimo del pasillo: ${nm(r.anchoMin)}.`:'No se pudo medir: la ruta no pasa entre paredes del plano base.')}catch(e){aviso('No se pudo medir: '+e.message)}};
+     if(bT)bT.onclick=async()=>{const ls=circsPlano().filter(x=>esEvT(x.tipo)&&(!C()||x.cap===C().id));let n=0;for(const x of ls){try{const r=await medirAnchoRuta(x);editarCirc(x.id,r);n++;estado(`Midiendo ${n} de ${ls.length}…`)}catch(e){}}pintar();panel();const bajos=ls.filter(x=>+x.anchoMin>0&&+x.anchoMin<1.1).length;aviso(`Se midieron ${n} rutas.${bajos?` ${bajos} tienen un tramo de menos de 1,10 m: revisalas.`:''}`)};
+     if(bV)bV.onclick=()=>{S.verAncho=c.anchoPos;irA([[c.anchoPos[0]-40,c.anchoPos[1]-40],[c.anchoPos[0]+40,c.anchoPos[1]+40]])}}edS('#cH','horario');edS('#cF','frecuencia');edS('#cR','responsable');edS('#cM','medio');ed('#cO','obs');ed('#cCol','color');
     ed('#cC','cond');ed('#cFl','flechas',v=>v==='si');
     $('#cT').addEventListener('change',e=>{const t=tipo(e.target.value);editarCirc(c.id,{tipo:t.id,color:t.c,cond:t.cond});$('#cCol').value=t.c;$('#cC').value=t.cond});
     const cu=$('#cUnir');if(cu)cu.onchange=e=>editarCirc(c.id,{unir:e.target.checked},true);
@@ -1890,6 +1896,17 @@ function enlazarRsgK(k){const b=$('#rsgCopiar');if(!b)return;b.onclick=async()=>
 /* ---------- edición ---------- */
 let ultimoAnotado='';
 function anotar(col,id,antes){undo.push({col,id,antes:antes?JSON.parse(JSON.stringify(antes)):null});if(undo.length>80)undo.shift()}
+/* Ancho del pasillo sobre la ruta de evacuación (22-12-2026): se mide en el plano base (paredes azul oscuro) cada 0,5 m, perpendicular al tramo; se toma el menor ancho que se mantiene al menos 1,5 m (lo más corto es una puerta o un marco, que se controla con el ancho de la puerta); no se miden los primeros ni los últimos 2 m */
+async function medirAnchoRuta(c){const p=S.pl[c.pid];if(!p||!+p.escala)throw new Error('El plano no tiene escala.');const M=await mapaParedes(p),e=+p.escala,pts=c.pts||[];
+ const par=(x,y)=>{const xi=Math.round(x),yi=Math.round(y);return xi<0||yi<0||xi>=M.W||yi>=M.H?null:M.m[yi*M.W+xi]};
+ const rayo=(x,y,dx,dy)=>{for(let d=1;d<10*e;d++){const v=par(x+dx*d,y+dy*d);if(v===null)return null;if(v)return d}return null};
+ let tot=0;for(let i=1;i<pts.length;i++)tot+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);let acc=0,best=null;const paso=e/2;
+ for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<paso){acc+=L;continue}const ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L,ws=[];
+  for(let t=paso;t<L-paso/2;t+=paso){const x=a[0]+ux*t,y=a[1]+uy*t;if(acc+t<2*e||acc+t>tot-2*e||par(x,y)){ws.push(null);continue}const d1=rayo(x,y,-uy,ux),d2=rayo(x,y,uy,-ux);ws.push(d1&&d2?{w:(d1+d2)/e,x:Math.round(x),y:Math.round(y)}:null)}
+  for(let k=0;k+3<ws.length;k++){const v=ws.slice(k,k+4);if(v.some(z=>!z))continue;const w=Math.max(...v.map(z=>z.w));if(!best||w<best.w)best={w,x:v[1].x,y:v[1].y}}acc+=L}
+ return best?{anchoMin:Math.round(best.w*100)/100,anchoPos:[best.x,best.y],anchoFecha:new Date().toLocaleDateString('es-AR')}:{anchoMin:null,anchoPos:null,anchoFecha:new Date().toLocaleDateString('es-AR')}}
+function htmlAnchoRuta(c){if(!esEvT(c.tipo))return'';const a=+c.anchoMin;const bajo=a>0&&a<1.1;
+ return `<div class="campo" style="grid-column:1/-1;margin:6px 0"><b>Ancho del pasillo en este recorrido</b><p class="nota" style="margin:2px 0">${a>0?`Ancho mínimo: <b style="color:${bajo?'#B71C1C':'inherit'}">${nm(a)}</b>${bajo?' · menor que 1,10 m (dos unidades de ancho de salida, Dto. 351/79, Anexo VII): revisar en el lugar':''}${c.anchoFecha?` · medido el ${esc(c.anchoFecha)}`:''}. Se mide en el plano de pared a pared; lo más angosto de menos de 1,5 m de largo (puertas, marcos) no cuenta: eso se controla con el ancho de cada puerta.`:'Sin medir.'}</p><div class="fila" style="gap:6px"><button id="cAnch" type="button"><span class="ms">straighten</span>Medir ancho</button><button id="cAnchT" type="button"><span class="ms">done_all</span>Medir todas las rutas de evacuación del archivo</button>${a>0&&c.anchoPos?'<button id="cAnchV" type="button"><span class="ms">my_location</span>Ver dónde</button>':''}</div></div>`}
 function editarCirc(id,cambios,repintarPanel){
   const c=S.circ[id];if(!c)return;
   const clave='c'+id+Object.keys(cambios).join();
