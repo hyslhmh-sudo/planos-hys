@@ -2589,7 +2589,10 @@ async function armarCroquis(){
   const nbq=norteDe(p);
   const _qf=(+($('#qIco')&&$('#qIco').value)||1);const rIcoT=ti=>{const id=ti.id||'';let mm=4;if(id==='aqui')mm=8;else if(/Evacuación/.test(ti.g||''))mm=6;else if(/^det/.test(id)||id==='luz')mm=3;return u(mm/2*_qf)};const rIcoQ=u(2*_qf);
   /* carteles de salida: se acomodan solos al lado de su puerta, donde no tapen rutas, paredes, textos ni otros íconos (22/12/2026) */
-  const _ink=(cx,cy,r)=>{try{const x0=Math.max(0,Math.round(cx-r)),y0=Math.max(0,Math.round(cy-r)),w=Math.max(2,Math.round(2*r));const d=g.getImageData(x0,y0,w,w).data;let n=0,t=0;for(let i=0;i<d.length;i+=12){t++;if(d[i+3]>40&&(d[i]*.3+d[i+1]*.59+d[i+2]*.11)<170)n++}return t?n/t:0}catch(e){return 0}};
+  /* «tinta» bajo un lugar del croquis: se lee una sola vez una copia reducida (1/3) de lo ya dibujado, y se vuelve a leer cuando cambia (_inkReset) */
+  let _inkM=null;const _inkReset=()=>{_inkM=null};
+  const _inkMap=()=>{if(_inkM)return _inkM;const f=3,W=Math.ceil(g.canvas.width/f),H=Math.ceil(g.canvas.height/f),cv=document.createElement('canvas');cv.width=W;cv.height=H;const c2=cv.getContext('2d',{willReadFrequently:true});c2.drawImage(g.canvas,0,0,W,H);const d=c2.getImageData(0,0,W,H).data,m=new Uint8Array(W*H);for(let i=0,j=0;j<m.length;i+=4,j++)m[j]=d[i+3]>40&&(d[i]*.3+d[i+1]*.59+d[i+2]*.11)<170?1:0;return _inkM={m,W,H,f}};
+  const _ink=(cx,cy,r)=>{try{const M=_inkMap(),x0=Math.max(0,Math.floor((cx-r)/M.f)),y0=Math.max(0,Math.floor((cy-r)/M.f)),x1=Math.min(M.W-1,Math.ceil((cx+r)/M.f)),y1=Math.min(M.H-1,Math.ceil((cy+r)/M.f));let n=0,t=0;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){t++;n+=M.m[y*M.W+x]}return t?n/t:0}catch(e){return 0}};
   const _posSal=new Map(),_puestos=[],_salNo=new Set();
   /* el cartel no pasa de unos 3 m de lado en el plano (así no tapa locales ni pasillos), y nunca queda de menos de 5 mm impreso */
   const _rSal=q=>{const R0=rIcoT(mtipo('sal'))*(+q.tm||1),Rm=p.escala?1.5*p.escala*k:R0;return Math.max(u(3.5*_qf),Math.min(R0,Rm))};
@@ -2635,6 +2638,7 @@ async function armarCroquis(){
   /* un solo «prohibido» por caja de ascensores (los ascensores a menos de 5 m se toman como la misma caja) */
   if(esEvQ){const asc=ms.filter(q=>/^asc/.test(q.tipo)&&isFinite(+q.x)),gr=[],e5=5*(+p.escala||20);for(const q of asc){const g0=gr.find(G0=>G0.some(o=>Math.hypot(+o.x-q.x,+o.y-q.y)<=e5));g0?g0.push(q):gr.push([q])}
    for(const G0 of gr){const ts=G0.map(q=>T([+q.x,+q.y])),cx0=ts.reduce((a,t)=>a+t[0],0)/ts.length,cy0=ts.reduce((a,t)=>a+t[1],0)/ts.length,ext=Math.max(0,...ts.map(t=>Math.hypot(t[0]-cx0,t[1]-cy0)));prohQ(cx0,cy0,ext+rIcoQ*1.35)}}
+  _inkReset();
   {const aps=ms.filter(q=>/^AP-\d+/.test(q.nombre||'')).map(q=>({q,t:T([q.x,q.y]),n:String(q.nombre).match(/^AP-(\d+)/)[1]})),R=u(2.9*_qf),D=u(8*_qf),hechos=[];
    const dirs=[[0,-1],[.71,-.71],[-.71,-.71],[1,0],[-1,0],[.71,.71],[-.71,.71],[0,1]];
    for(const a of aps){let best=null;for(const [dx,dy] of dirs){const c=[a.t[0]+dx*D,a.t[1]+dy*D];const choque=_ink(c[0],c[1],R)*R*3+_puestos.reduce((s0,h)=>s0+Math.max(0,R+h.r-Math.max(Math.abs(h.t[0]-c[0]),Math.abs(h.t[1]-c[1]))),0)+hechos.reduce((s0,h)=>s0+Math.max(0,2.3*R-Math.hypot(h[0]-c[0],h[1]-c[1])),0)+aps.reduce((s0,o)=>s0+(o===a?0:Math.max(0,1.2*R-Math.hypot(o.t[0]-c[0],o.t[1]-c[1]))),0);if(!best||choque<best.ch-1e-6)best={c,ch:choque,d:[dx,dy]};if(choque<1e-3)break}
