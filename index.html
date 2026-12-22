@@ -33,6 +33,17 @@ header select option,header select optgroup{background:#fff;color:var(--azul)}
 header select optgroup{font-weight:700}
 header button{border-color:#ffffff40;background:#ffffff14;color:#fff}
 header button.pri{background:#fff;color:var(--azul);border-color:#fff}
+.masW{position:relative;display:inline-flex}
+#menuMas{position:absolute;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--linea);border-radius:12px;box-shadow:0 4px 18px #0003;padding:6px;display:flex;flex-direction:column;gap:4px;min-width:230px;z-index:30}
+#menuMas[hidden]{display:none}
+#menuMas button{background:#fff;color:var(--azul);border:1px solid transparent;justify-content:flex-start;width:100%}
+#menuMas button:hover{background:#F2F6F8}
+#dlgCroquis .pasoQ{margin:14px 0 6px;padding:6px 10px;border-radius:8px;background:#E6EFF2;color:var(--azul);font-weight:700;font-size:14px}
+#dlgCroquis #qCircs{max-height:200px;overflow:auto;border:1px solid var(--linea);border-radius:8px;padding:4px 8px}
+#dlgCroquis input[type=checkbox]{width:18px;height:18px;min-height:0;flex:none;margin:0}
+#dlgCroquis label.campo{flex-direction:row}
+#dlgCroquis details.masQ{margin:12px 0 4px;border:1px solid var(--linea);border-radius:10px;padding:6px 10px}
+#dlgCroquis details.masQ>summary{cursor:pointer;font-weight:700;color:var(--azul);font-size:14px}
 #estado{font-size:12px;padding:4px 10px;border-radius:99px;background:#ffffff22;white-space:nowrap}
 #estado.err{background:#C62828}
 </style>
@@ -364,6 +375,7 @@ dialog p,dialog li{font-size:14px}
 <dialog id="dlgAyuda" aria-label="Ayuda">
   <h3>Ayuda · Circuitos sobre planos</h3>
   <p>Sirve para trazar sobre los planos los circuitos de residuos, circulación, lavadero, alimentación, traslados, evacuación y cualquier otro recorrido, y sacar un croquis para imprimir. Lo que cargues se guarda solo y lo ve quien tenga acceso a esta página.</p>
+  <div style="background:#E6EFF2;border-radius:10px;padding:8px 12px;margin:6px 0"><p style="margin:0 0 4px"><b>Orden de trabajo (22-12-2026)</b></p><ol style="margin:0;padding-left:20px"><li><b>Arriba:</b> plano, archivo, Croquis, Deshacer, Actualizar y Ayuda. En «Más» están Cargar plano, ¿Qué hago ahora?, Preguntarle a Claude y Conexión.</li><li><b>Panel derecho, en orden:</b> 1. Plano base · 2. Locales · 3. Archivo de trabajo · 4. Zonas y áreas · 5. Puntos (la paleta muestra primero los íconos del tema del archivo) · 6. Rutas · 7. Imprimir y exportar.</li><li><b>Herramientas del plano</b> (botón de la llave, a la izquierda): Ver (girar) · Dibujar rutas (escuadra, imán al medio del pasillo) · Ajustar (Ajustar carteles, bloquear movimientos) · Medir y plano de pared (escala, «Usted está aquí»).</li><li><b>Croquis, en 3 pasos:</b> 1. Qué imprimir · 2. Hoja, encuadre e íconos · 3. Datos del plan y teléfonos. Lo que se usa poco está en «Más opciones».</li></ol></div>
   <div class="campo" style="margin:6px 0"><input id="ayBus" type="search" placeholder="Buscar en la ayuda (por ejemplo: puerta, Y3, teléfonos)" aria-label="Buscar en la ayuda"></div>
   <p class="nota" id="ayCuenta" style="margin:0 0 6px"></p>
   <nav id="ayIdx" aria-label="Índice de la ayuda"><button type="button" data-ay="ay-pp">Primeros pasos</button><button type="button" data-ay="ay-planos">Planos</button><button type="button" data-ay="ay-base">Plano base y edición</button><button type="button" data-ay="ay-arch">Archivos de trabajo</button><button type="button" data-ay="ay-temas">Temas y subtemas</button><button type="button" data-ay="ay-circ">5. Rutas</button><button type="button" data-ay="ay-puntos">4. Puntos y depósitos</button><button type="button" data-ay="ay-evac">Evacuación y «Usted está aquí»</button><button type="button" data-ay="ay-puertas">Puertas y medios de escape</button><button type="button" data-ay="ay-croquis">Croquis e impresión</button><button type="button" data-ay="ay-tel">Teléfonos de emergencia</button><button type="button" data-ay="ay-faq">Preguntas frecuentes</button><button type="button" data-ay="ay-adm">Para la administradora</button><button type="button" data-ay="ay-hist">Para la administradora: de dónde salen los planos</button></nav>
@@ -1458,7 +1470,7 @@ function llenarPlanos(){
   sel.value=S.pid||'';
   $('#ests').innerHTML=[...new Set(Object.values(S.pl).map(p=>p.est).filter(Boolean))].map(e=>`<option value="${esc(e)}">`).join('');
 }
-function panel(){
+function panel(){try{const tk=C()?(temaK(C())||{}).id:null;if(S._palT!==tk){S._palT=tk;armarPaleta()}}catch(e){}
   const p=P();
   const sp=$('#secPlano');
   if(!p){sp.innerHTML='<h2><span class="ms">map</span>Plano</h2><p class="nota">Sin plano elegido.</p>';}
@@ -2156,12 +2168,37 @@ const optMarcas=sel=>[...new Set(MARCAS.map(t=>t.g))].map(g=>`<optgroup label="$
 $('#nuevoPunto').innerHTML=optMarcas('gen');
 $('#bNuevo').onclick=()=>{S.sel=null;panel();iniciarModo('dibujo')};
 $('#bPunto').onclick=()=>iniciarModo('punto');
-function armarPaleta(){const sel=$('#nuevoPunto').value;
- $('#paletaG').innerHTML=[...new Set(MARCAS.map(t=>t.g))].map(g=>`<h3>${esc(g)}</h3><div class="pg">${MARCAS.filter(t=>t.g===g).map(t=>{const b=t.f==='ico'?hbI(t):t.f==='norte'?[-60,-95,120,160]:[-64,-64,128,128];const pad=6,vb=[b[0]-pad,b[1]-pad,b[2]+2*pad,b[3]+2*pad],L=Math.max(vb[2],vb[3]),vx=vb[0]-(L-vb[2])/2,vy=vb[1]-(L-vb[3])/2;return `<button data-pal="${t.id}" title="${esc(t.n)}" aria-label="${esc(t.n)}" aria-pressed="${t.id===sel}"><svg viewBox="${vx} ${vy} ${L} ${L}" aria-hidden="true">${simb(t,0,0,50,t.f==='txt'?'Aa':t.s!=null?(t.s||''):'',false,1,{})}</svg></button>`}).join('')}</div>`).join('')}
+/* la paleta muestra primero los íconos del tema del archivo (en evacuación e incendio: salida, extintor, pulsador, hidrante, escalera…) */
+const PAL_TEMA={evac:['sal','ext','pul','hid','esc','aqui','luz','asc'],inc:['ext','pul','hid','sal','sir','cen','det','esc','luz','aqui']};
+function armarPaleta(){const sel=$('#nuevoPunto').value;const tk=(typeof C==='function'&&C())?(temaK(C())||{}).id:null;const pri=(PAL_TEMA[tk]||[]).filter(id=>MARCAS.some(t=>t.id===id));
+ const grupos=(pri.length?[['Para este archivo',pri.map(id=>MARCAS.find(t=>t.id===id))]]:[]).concat([...new Set(MARCAS.map(t=>t.g))].map(g=>[g,MARCAS.filter(t=>t.g===g)]));
+ $('#paletaG').innerHTML=grupos.map(([g,lst])=>`<h3>${esc(g)}</h3><div class="pg">${lst.map(t=>{const b=t.f==='ico'?hbI(t):t.f==='norte'?[-60,-95,120,160]:[-64,-64,128,128];const pad=6,vb=[b[0]-pad,b[1]-pad,b[2]+2*pad,b[3]+2*pad],L=Math.max(vb[2],vb[3]),vx=vb[0]-(L-vb[2])/2,vy=vb[1]-(L-vb[3])/2;return `<button data-pal="${t.id}" title="${esc(t.n)}" aria-label="${esc(t.n)}" aria-pressed="${t.id===sel}"><svg viewBox="${vx} ${vy} ${L} ${L}" aria-hidden="true">${simb(t,0,0,50,t.f==='txt'?'Aa':t.s!=null?(t.s||''):'',false,1,{})}</svg></button>`}).join('')}</div>`).join('')}
 $('#paletaG').addEventListener('click',e=>{const b=e.target.closest('[data-pal]');if(!b)return;const t=mtipo(b.dataset.pal);$('#nuevoPunto').value=t.id;armarPaleta();iniciarModo('punto');if(S.modo==='punto')$('#barraTxt').textContent='Tocá el plano donde va: '+t.n});
 $('#nuevoPunto').addEventListener('change',armarPaleta);
 {const _ap=armarPaleta;armarPaleta=function(){_ap();const fz=$('#fichaNuevo');if(fz)fz.innerHTML=fichaPta($('#nuevoPunto').value)}}
 armarPaleta();
+/* Orden de las herramientas (22-12-2026): arriba solo lo general, «Más» para lo ocasional; herramientas del plano agrupadas por para qué sirven; croquis en 3 pasos */
+(function organizarUI(){try{
+ const h=document.querySelector('header'),est=$('#estado');
+ const w=document.createElement('div');w.className='masW';w.innerHTML='<button id="bMas" type="button" aria-expanded="false" aria-haspopup="true" title="Cargar plano, ¿Qué hago ahora?, Preguntarle a Claude y Conexión"><span class="ms">more_horiz</span>Más</button><div id="menuMas" hidden></div>';
+ const mm=w.querySelector('#menuMas');['bAhora','bCargar','bClaude','bConex'].forEach(id=>{const b=$('#'+id);if(b)mm.appendChild(b)});
+ h.insertBefore(w,est);['bCroquis','bDeshacer','bActu','bAyuda'].forEach(id=>{const b=$('#'+id);if(b)h.insertBefore(b,w)});
+ const bm=w.querySelector('#bMas');bm.onclick=e=>{e.stopPropagation();const hm0=$('#herrMas');if(hm0&&!hm0.hidden){hm0.hidden=true;const bh=$('#bHerrMas');if(bh)bh.setAttribute('aria-expanded','false')}mm.hidden=!mm.hidden;bm.setAttribute('aria-expanded',!mm.hidden)};
+ document.addEventListener('click',e=>{if(!w.contains(e.target)){mm.hidden=true;bm.setAttribute('aria-expanded','false')}},true);mm.addEventListener('click',()=>{mm.hidden=true;bm.setAttribute('aria-expanded','false')});
+ const hm=$('#herrMas');if(hm){const grp=[['Ver',['bGirIzq','bGirDer']],['Dibujar rutas',['bOrto','bMedio']],['Ajustar',['bAjC','bBloq']],['Medir y plano de pared',['bCal','bAqui']]];const todos=[...hm.querySelectorAll('button')],porId=Object.fromEntries(todos.map(b=>[b.id,b])),resto=todos.filter(b=>!grp.some(g=>g[1].includes(b.id)));hm.innerHTML='';for(const [t,ids] of grp){const p=document.createElement('p');p.className='et0';p.textContent=t;hm.appendChild(p);ids.forEach(id=>{const b=porId[id];if(b)hm.appendChild(b)})}resto.forEach(b=>hm.appendChild(b))}
+ const d=$('#dlgCroquis');if(d){const cmp=id=>{const e=$('#'+id);return e?(e.closest('.campo')||e.closest('label')||e):null};const sec=(t)=>{const f=document.createElement('div');const p=document.createElement('p');p.className='pasoQ';p.textContent=t;f.appendChild(p);return f};
+  const s1=sec('1 · Qué imprimir'),s2=sec('2 · Hoja, encuadre e íconos'),s3=sec('3 · Datos del plan y teléfonos'),mq=document.createElement('details');mq.className='masQ';mq.innerHTML='<summary>Más opciones (rótulos de locales, calles, norte, juntar dos plantas…)</summary>';
+  const mover=(dst,els)=>els.filter(Boolean).forEach(e=>dst.appendChild(e));
+  const notaCod=[...d.querySelectorAll('p.nota')].find(p=>/Código, anexo y página/.test(p.textContent));const notasM=[...d.querySelectorAll('p.nota')].filter(p=>/girado igual|No sale en el croquis/.test(p.textContent));
+  const filaChk=$('#qCalles')?$('#qCalles').closest('.fila'):null,telSi=$('#qTelSi')?$('#qTelSi').closest('label'):null;
+  mover(s1,[cmp('qQue'),$('#qQueNota'),cmp('qTitulo'),$('#qCircBox')]);
+  mover(s2,[cmp('qHoja'),cmp('qEncuadre'),cmp('qIco'),cmp('qAcSal')]);
+  mover(s3,[cmp('qCod'),cmp('qAnx'),cmp('qPg'),cmp('qPgT'),$('#qPgInfo'),notaCod,telSi,$('#qTelBox'),cmp('qObs')]);
+  mover(mq,[cmp('qJunto'),$('#qJuntoNota'),cmp('qRot'),cmp('qRC'),cmp('qRotT'),filaChk].concat(notasM));
+  const ref=$('#qElab');[s1,s2,s3,mq].forEach(x=>d.insertBefore(x,ref));
+  d.querySelectorAll('.dos').forEach(x=>{if(!x.children.length)x.remove()});
+  [s2,s3].forEach(x=>{x.style.display='grid';x.style.gridTemplateColumns='repeat(auto-fit,minmax(220px,1fr))';x.style.columnGap='12px';x.style.alignItems='start';x.firstChild.style.gridColumn='1/-1';[...x.children].forEach(c=>{if(c.tagName==='P'||c.id==='qTelBox'||c.querySelector&&c.querySelector('textarea'))c.style.gridColumn='1/-1'})})}
+}catch(e){console.error('organizarUI',e)}})();
 
 $('#bBorrarPuntos').onclick=()=>{const b=$('#bBorrarPuntos'),ms=marcsPlano().filter(m=>S.editBase||!(esBaseM(mtipo(m.tipo))&&!(m.cap)));if(!ms.length)return;
   if(!b.dataset.ok){b.dataset.ok=1;b.innerHTML=`<span class="ms">delete_forever</span>Confirmar: borrar ${ms.length} punto${ms.length>1?'s':''}`;return}
