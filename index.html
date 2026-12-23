@@ -2070,7 +2070,7 @@ function abrirPlano(id){
   S.cap=S.capas[kc]&&S.capas[kc].pid===S.pid?kc:'';$('#secCapa').innerHTML='';
   $('#selPlano').value=S.pid||'';
   const p=P(),img=$('#img');
-  if(p){img.setAttribute('href','');estado('Cargando el plano…');urlDe(p.src).then(u=>{if(S.pid===p.id){img.setAttribute('href',u);estado(api?'Conectado a la planilla':'Modo local')}}).catch(e=>estado('No se pudo cargar el plano: '+(e&&e.message||e),true));img.setAttribute('width',p.w);img.setAttribute('height',p.h);ajustar();if(C()&&C().zona)verZona();cargarLocs(p)}
+  if(p){img.setAttribute('href','');estado('Cargando el plano…');urlDe(p.src).then(u=>{if(S.pid===p.id){img.setAttribute('href',u);estado(api?'Conectado a la planilla':'Modo local')}}).catch(e=>{estado('No se pudo cargar el plano: '+(e&&e.message||e)+' · se vuelve a probar en 5 s',true);setTimeout(()=>{if(S.pid===p.id&&!img.getAttribute('href'))urlDe(p.src).then(u=>{if(S.pid===p.id){img.setAttribute('href',u);estado('Conectado a la planilla')}}).catch(e2=>estado('No se pudo cargar el plano: '+(e2&&e2.message||e2)+'. Tocá «Actualizar».',true))},5000)});img.setAttribute('width',p.w);img.setAttribute('height',p.h);ajustar();if(C()&&C().zona)verZona();cargarLocs(p)}
   else img.removeAttribute('href');
   pintar();panel();
 }
@@ -3340,7 +3340,7 @@ async function llamar(p,post){
   if(!api||!api.url)throw new Error('Sin conexión configurada');
   const q={...p,clave:api.clave};let r;
   if(post)r=await fetch(api.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(q)});
-  else r=await fetch(api.url+'?'+new URLSearchParams(q).toString());
+  else{const u=api.url+'?'+new URLSearchParams(q).toString();for(let i=0;;i++){try{r=await fetch(u);break}catch(e){if(i>=3)throw new Error('No hay conexión con la planilla (se probó 4 veces). Revisá internet y tocá «Actualizar».');await new Promise(ok=>setTimeout(ok,1500*(i+1)))}}}
   const j=await r.json();if(!j.ok)throw new Error(j.error||'Error del servicio');return j}
 const cacheUrl={};
 function b64aBlob(b64,tipo){const bin=atob(b64),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:tipo})}
@@ -3375,6 +3375,7 @@ async function actualizarDesdePlanilla(){
     for(const [col,src] of [['plDb',d.planos],['circ',d.circuitos],['marc',d.marcas],['capas',d.capas],['aj',d.ajustes]]){const o=S[col];for(const k of Object.keys(o))delete o[k];Object.assign(o,src||{})}
     const sel=S.pid,cap=S.cap;armarPlanos();llenarPlanos();if(S.pl[sel]){S.pid=sel;S.cap=S.capas[cap]?cap:''}
     if(P()&&typeof cargarLocs==='function')await cargarLocs(P()).catch(()=>{});
+    {const im=$('#img'),p0=P();if(im&&p0&&!im.getAttribute('href'))await urlDe(p0.src).then(u=>im.setAttribute('href',u)).catch(()=>{})}
     $('#det').dataset.id='';pintar();panel();estado('Actualizado: plano base y archivos al día');aviso('Listo: se leyeron de nuevo el plano base (nombres, goma, paredes) y todos los archivos.')}
   catch(e){estado('No se pudo actualizar',true);aviso('No se pudo actualizar: '+(e&&e.message||e))}}
 $('#bActu').onclick=actualizarDesdePlanilla;
