@@ -1099,7 +1099,9 @@ const locsPlano=()=>{const p=P();if(!p)return[];const fx=p.m2s||{};return (S.loc
 const capasPlano=()=>Object.values(S.capas).filter(k=>k.pid===S.pid).sort((a,b)=>(a.creado||0)-(b.creado||0));
 const enCapa=o=>(o.cap||'')===(S.cap||'');
 /* capas de información: otros archivos del mismo plano que se ven junto con el abierto (campo capasVer del archivo; sin elegir, Evacuación suma Incendio como antes) */
-function capaVista(cap){const k=typeof C==='function'?C():null;if(!k||!cap||cap===k.id)return false;const km=S.capas[cap];if(!km||km.pid!==S.pid)return false;if(Array.isArray(k.capasVer))return k.capasVer.includes(cap);return (temaK(k)||{}).id==='evac'&&!k.sinInc&&(temaK(km)||{}).id==='inc'}
+function capaVista(cap){const k=typeof C==='function'?C():null;if(!k||!cap||cap===k.id)return false;const km=S.capas[cap];if(!km||km.pid!==S.pid)return false;if(Array.isArray(k.capasVer))return k.capasVer.includes(cap);return false}
+/* sin capas elegidas, Evacuación muestra solo los elementos de seguridad (extintores, hidrantes, pulsadores) de los archivos de Incendio, no puertas, detectores ni módulos */
+const SEG_EV=['ext','hid','pul'];
 const circsPlano=()=>{const cv=cvAct();return Object.values(S.circ).filter(c=>c.pid===S.pid&&(esCons(c)||capaVista(c.cap)||((cv?visCV(c.cap,c.tipo,cv,c):enCapa(c))&&secCOk(c)))).sort(ordC)};
 const _colN=new Intl.Collator('es',{numeric:true,sensitivity:'base'});
 function ordC(a,b){const ti=c=>{const i=tiposTodos().findIndex(t=>t.id===c.tipo);return i<0?999:i};const nm=c=>{try{return nomRuta(c)||c.nombre||''}catch(e){return c.nombre||''}};return (ti(a)-ti(b))||_colN.compare(nm(a),nm(b))||((a.creado||0)-(b.creado||0))}
@@ -1116,7 +1118,8 @@ const secZB=()=>{const z=zonaVer();if(!z)return null;const xx=z.map(q=>q[0]),yy=
 const enSecP=(x,y,b)=>x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3];
 const secCOk=c=>{const b=secZB();if(!b)return true;return(c.pts||[]).some((a,i,A)=>{if(enSecP(a[0],a[1],b))return true;const n=A[i+1];if(!n)return false;for(let t=0;t<=1;t+=.05)if(enSecP(a[0]+(n[0]-a[0])*t,a[1]+(n[1]-a[1])*t,b))return true;return false})};
 const secMOk=m=>{if(S.verSec==='gen'&&m.tipo==='aqui')return false;const b=secZB();if(!b||!m.cap)return true;return enSecP(m.x,m.y,b)};
-const incEnEvac=m=>capaVista(m.cap);
+const capaSegEv=cap=>{const k=typeof C==='function'?C():null;if(!k||Array.isArray(k.capasVer)||k.sinInc||(temaK(k)||{}).id!=='evac')return false;const km=cap&&S.capas[cap];return !!km&&km.pid===S.pid&&km.id!==k.id&&(temaK(km)||{}).id==='inc'&&/extintor|hidrante/i.test(km.nombre||'')};
+const incEnEvac=m=>capaVista(m.cap)||(SEG_EV.includes(m.tipo)&&capaSegEv(m.cap)&&!/^sin posici/i.test(m.obs||''));
 const marcsPlano=()=>{const cv=cvAct();return Object.values(S.marc).filter(m=>m.pid===S.pid&&(incEnEvac(m)||(!(m.cap)&&esBaseM(mtipo(m.tipo)))||(cv?(esDep(m)?depCorr(m).concat(['']).some(sid=>visCV(m.cap,sid,cv,m)):visCV(m.cap,corrienteM(m),cv,m)):(enCapa(m)||(esDep(m)&&!!C()&&(temaK(C())||{}).id==='res'))))).filter(secMOk).sort((a,b)=>(a.n||0)-(b.n||0))};
 const esCons=c=>!!tipo(c.tipo).cons;
 const esGoma=c=>!!tipo(c.tipo).goma,esArea=c=>!!tipo(c.tipo).area,esEsc=c=>!!tipo(c.tipo).esc;
@@ -1600,8 +1603,8 @@ function llenarLoc(){
 }
 function panelCapasV(ks,k,cuenta){const d=$('#secCapasV');if(!d)return;const rs=$('#resArchivo');
   if(!k){d.innerHTML='<p class="nota">Abrí un archivo arriba, en «Archivo», para sumarle capas de otros archivos.</p>';if(rs)rs.textContent='';return}
-  const otras=ks.filter(x=>x.id!==k.id),vis=otras.filter(x=>capaVista(x.id));if(rs)rs.innerHTML=vis.length?'<span class="n">'+vis.length+'</span>':'';
-  d.innerHTML=otras.length?`<p class="nota" style="margin:0 0 6px">Abierto: <b>${esc(k.nombre)}</b>. Tildá las capas que querés ver junto con él:</p><ul class="lst">${otras.map(x=>`<li><label style="display:flex;gap:8px;align-items:center;width:100%;cursor:pointer"><input type="checkbox" data-capv="${esc(x.id)}" ${capaVista(x.id)?'checked':''} style="width:18px;height:18px;flex-shrink:0"><span>${esc(x.nombre)}<small>${esc(nombreTema(x))} · ${cuenta(x.id)} elemento${cuenta(x.id)===1?'':'s'}</small></span></label></li>`).join('')}</ul><p class="nota">Lo que se ve de otra capa se puede mover y editar: el cambio queda en su archivo.</p>`:'<p class="nota">Este plano no tiene otros archivos.</p>';
+  const otras=ks.filter(x=>x.id!==k.id),vis=otras.filter(x=>capaVista(x.id)||capaSegEv(x.id));if(rs)rs.innerHTML=vis.length?'<span class="n">'+vis.length+'</span>':'';
+  d.innerHTML=otras.length?`<p class="nota" style="margin:0 0 6px">Abierto: <b>${esc(k.nombre)}</b>. Tildá las capas que querés ver junto con él:</p><ul class="lst">${otras.map(x=>`<li><label style="display:flex;gap:8px;align-items:center;width:100%;cursor:pointer"><input type="checkbox" data-capv="${esc(x.id)}" ${capaVista(x.id)||capaSegEv(x.id)?'checked':''} style="width:18px;height:18px;flex-shrink:0"><span>${esc(x.nombre)}<small>${esc(nombreTema(x))} · ${cuenta(x.id)} elemento${cuenta(x.id)===1?'':'s'}</small></span></label></li>`).join('')}</ul><p class="nota">Lo que se ve de otra capa se puede mover y editar: el cambio queda en su archivo.</p>`:'<p class="nota">Este plano no tiene otros archivos.</p>';
   d.querySelectorAll('[data-capv]').forEach(i=>i.onchange=()=>{const sel=[...d.querySelectorAll('[data-capv]:checked')].map(x=>x.dataset.capv);editarCapa({capasVer:sel});pintar();panel()})}
 function abrirArch(nuevo){const dl=$('#dlgArch');if(!dl.open)dl.showModal();if(nuevo)setTimeout(()=>{const b=$('#kNuevo');if(b)b.click()},30)}
 function panelCapa(){
