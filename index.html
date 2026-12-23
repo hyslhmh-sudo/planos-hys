@@ -327,7 +327,7 @@ dialog p,dialog li{font-size:14px}
   <p class="nota">Código, anexo y página salen arriba a la derecha, en dos renglones, para archivar el plano con los demás del plan (residuos, incendio, evacuación…). Los completás vos y son <b>obligatorios para descargar el PDF para imprimir</b>; para la vista previa o la imagen PNG no hace falta. Si el PDF tiene varias hojas, la página sigue sola (3, 4, 5…). Quedan guardados para este archivo.</p>
   <div class="dos">
     <div class="campo">Hoja<select id="qHoja"><option value="a3">A3 apaisada</option><option value="a4">A4 apaisada</option></select></div>
-    <div class="campo">Encuadre<select id="qEncuadre"><option value="edif">Contorno del edificio</option><option value="todo">Plano completo</option><option value="circ">Solo la zona de los circuitos (recorta el plano)</option><option value="vista">Lo que se ve en pantalla</option><option value="area">Área marcada en el plano</option></select><label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-weight:400"><input type="checkbox" id="qGiro90">Girar el plano 90° (para que el edificio salga más grande en la hoja)</label><button type="button" id="qArea" style="margin-top:6px"><span class="ms">crop</span>Marcar el área a imprimir</button><button type="button" id="qAreaX" style="margin-top:6px" hidden><span class="ms">fullscreen</span>Quitar el área marcada (imprimir todo el plano)</button><p class="nota" id="qAreaNota">Tocá de 4 a 8 esquinas siguiendo la forma del edificio y después «Terminar» (o doble toque; con 8 se cierra sola). Lo de afuera no sale en el croquis. Queda guardada en el archivo de trabajo para las próximas impresiones.</p></div>
+    <div class="campo">Encuadre<select id="qEncuadre"><option value="edif">Contorno del edificio</option><option value="todo">Plano completo</option><option value="circ">Solo la zona de los circuitos (recorta el plano)</option><option value="vista">Lo que se ve en pantalla</option><option value="area">Área marcada en el plano</option></select><label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-weight:400"><input type="checkbox" id="qGiro90">Girar el plano 90° (para que el edificio salga más grande en la hoja)</label><button type="button" id="qTapar" style="margin-top:6px"><span class="ms">hide_image</span>Ocultar una parte al imprimir</button><button type="button" id="qTaparX" style="margin-top:6px" hidden><span class="ms">visibility</span>Mostrar lo oculto</button><button type="button" id="qArea" style="margin-top:6px"><span class="ms">crop</span>Marcar el área a imprimir</button><button type="button" id="qAreaX" style="margin-top:6px" hidden><span class="ms">fullscreen</span>Quitar el área marcada (imprimir todo el plano)</button><p class="nota" id="qAreaNota">Tocá de 4 a 8 esquinas siguiendo la forma del edificio y después «Terminar» (o doble toque; con 8 se cierra sola). Lo de afuera no sale en el croquis. Queda guardada en el archivo de trabajo para las próximas impresiones.</p></div>
   </div>
   <div class="campo">Juntar en la misma hoja con otro archivo (por ejemplo, la otra planta del mismo circuito)<select id="qJunto"></select></div>
   <p class="nota" id="qJuntoNota" hidden>Sale una sola hoja vertical (A3 o A4, la que elijas arriba) con este archivo arriba y el otro abajo, cada uno con su título y sus referencias. Las referencias en una segunda hoja no se usan al juntar.</p>
@@ -545,6 +545,9 @@ dialog p,dialog li{font-size:14px}
     <li><b>Imprimir todo el plano cuando hay un área marcada:</b> en «Encuadre» elegí «Plano completo», o tocá «Quitar el área marcada (imprimir todo el plano)» para borrarla del archivo.</li>
     <li><b>Logo del hospital en el encabezado:</b> los croquis del HMH llevan el logo del HMH; los del HZT y de los CAPS de Trelew, el logo del HZT,, en un recuadro blanco antes del nombre del plano.</li>
     <li><b>Plano más grande en la hoja:</b> el croquis usa solo la parte dibujada del plano (sin márgenes blancos) y deja menos espacio para los nombres de las calles. Si el edificio es más alto que ancho, tildá «Girar el plano 90°»: el edificio sale bastante más grande. La opción queda guardada en el archivo; el norte y las calles giran junto con el plano.</li>
+    <li><b>Ocultar una parte al imprimir:</b> en el croquis, «Ocultar una parte al imprimir» y tocá de 4 a 8 esquinas alrededor de lo que no tiene que salir (por ejemplo, el depósito de residuos o los tanques en el plano de evacuación). Sale en blanco, con sus puntos, solo en el croquis de ese archivo; en pantalla y en los demás archivos sigue igual. «Mostrar lo oculto» lo vuelve a mostrar.</li>
+    <li><b>Teléfonos que no van en los planos:</b> «Comisaría de la Mujer» y «Violencia por motivos de género» no salen en ningún croquis, aunque estén escritos en la lista.</li>
+    <li><b>Cotas y escala:</b> las cotas generales («… m») ya no salen en ningún plano; la escala gráfica sale en la columna de referencias, debajo de los teléfonos. El tamaño de letra de las referencias se ajusta solo para llenar la columna.</li>
     <li><b>Anexo de impresión con el detalle de los dispositivos:</b> en los archivos con elementos de incendio (detectores de todos los tipos, pulsadores, sirenas, módulos, displays, centrales, extintores, hidrantes) y en los de llaves de corte de gases medicinales, el croquis tiene la opción «Anexo con el detalle de cada dispositivo». Al descargar el PDF se agregan, después del plano, hojas con un resumen por tipo y por sector de incendio y una tabla con cada dispositivo: número, código, tipo, lazo, sector, local y observaciones. Las hojas del anexo siguen la numeración del plano: sumalas al «total de páginas».</li>
     <li><b>Detección de incendio:</b> en la paleta de Incendio hay un ícono para cada dispositivo del sistema de detección: detector de humo en cielorraso (círculo con D), detector de humo en entretecho (cuadrado con D), detector multicriterio (DM), detector de gas (G), pulsador manual, sirena con estrobo, módulos ISO, FMM y FCM, display de alarma (AL) y central. Cada uno lleva su código de lazo (por ejemplo L1D040: lazo 1, detector 40). En el nombre figura el sector de incendio y el local; en «Observaciones», el tipo completo. Los archivos «Detección de incendio · Planta baja / Planta alta» se armaron con los planos de detección de la carpeta técnica del HMH.</li>
     <li>Agregá puntos de generación, acopio intermedio, depósito final, lavadero, cocina, ascensores, accesos, elementos de incendio y notas. Se numeran solos dentro de cada archivo.</li>
@@ -988,10 +991,13 @@ function suscribir(col){
 /* ---------- utilidades geométricas ---------- */
 const P=()=>S.pl[S.pid];
 /* teléfonos de emergencia por establecimiento: valor guardado en la base (último cargado en cualquier plano del establecimiento) o, si no hay, la lista de la ciudad que pasó Belén (19-12-2026) */
-const TEL_RAWSON="Bomberos: 100\nDefensa Civil Urgencias: 103\nPrefectura Urgencias: 106\nComisaría Rawson: (0280) 448-1713\nComisaría Playa Unión: (0280) 449-6354\nHospital Santa Teresita: (0280) 448-1260\nEmergencia Médica (Playa Unión): (0280) 449-6003\nCooperativa Servicios Públicos: (0280) 448-2999\nCamuzzi Gas del Sur: (0280) 448-1621",TEL_TRELEW="Policía: 101\nBomberos: 100\nEmergencias médicas (Hospital): 107\nDefensa Civil: 103\nViolencia por motivos de género: 144\nBomberos Cuartel Norte: (0280) 4433-333\nBomberos Cuartel Sur: (0280) 4425-977\nPolicía - Unidad Regional: (0280) 4420-891\nComisaría de la Mujer: (0280) 4423-557\nDefensa Civil Provincia: (0280) 4481-803\nGuardia Energía: (0280) 4309256\nCamuzzi Emergencias: 0810 9990 810\nGuardia Agua y Cloacas: (0280) 4664179";
+const TEL_RAWSON="Bomberos: 100\nDefensa Civil Urgencias: 103\nPrefectura Urgencias: 106\nComisaría Rawson: (0280) 448-1713\nComisaría Playa Unión: (0280) 449-6354\nHospital Santa Teresita: (0280) 448-1260\nEmergencia Médica (Playa Unión): (0280) 449-6003\nCooperativa Servicios Públicos: (0280) 448-2999\nCamuzzi Gas del Sur: (0280) 448-1621",TEL_TRELEW="Policía: 101\nBomberos: 100\nEmergencias médicas (Hospital): 107\nDefensa Civil: 103\nBomberos Cuartel Norte: (0280) 4433-333\nBomberos Cuartel Sur: (0280) 4425-977\nPolicía - Unidad Regional: (0280) 4420-891\nDefensa Civil Provincia: (0280) 4481-803\nGuardia Energía: (0280) 4309256\nCamuzzi Emergencias: 0810 9990 810\nGuardia Agua y Cloacas: (0280) 4664179";
 const telCiudad=est=>{est=est||'';if(/Rawson|HSST|Santa Teresita|Playa Uni/i.test(est))return TEL_RAWSON;if(/Trelew|HZT|HMH|ADOS|Humphreys|Oncolog/i.test(est))return TEL_TRELEW;return ''};
 function alarmaDe(p){if(!p)return '';let best=null;for(const q of Object.values(S.pl))if(q.est===p.est&&typeof q.alarma==='string'&&(!best||(q.alarmaMod||0)>(best.alarmaMod||0)))best=q;if(best)return best.alarma;return /^HMH$|humphreys/i.test(String(p.est||''))||/^fp-hmh/.test(p.id)?'sonido continuo de las sirenas, con luz destellante':''}
-function telDe(p){if(!p)return '';let best=null;for(const q of Object.values(S.pl))if(q.est===p.est&&typeof q.tel==='string'&&(!best||(q.telMod||0)>(best.telMod||0)))best=q;if(best)return best.tel;try{const l=localStorage.getItem('circuitos-hys-tel-'+p.est);if(l)return l}catch(e){}return telCiudad(p.est)}
+/* Belén: «Comisaría de la Mujer y Violencia por motivos de género no van en ningún plano» */
+const TEL_FUERA=/comisar[ií]a de la mujer|violencia (por motivos )?de g[eé]nero/i,telSin=t=>String(t||'').split('\n').filter(l=>!TEL_FUERA.test(l)).join('\n');
+function telDe(p){return telSin(telDe0(p))}
+function telDe0(p){if(!p)return '';let best=null;for(const q of Object.values(S.pl))if(q.est===p.est&&typeof q.tel==='string'&&(!best||(q.telMod||0)>(best.telMod||0)))best=q;if(best)return best.tel;try{const l=localStorage.getItem('circuitos-hys-tel-'+p.est);if(l)return l}catch(e){}return telCiudad(p.est)}
 const C=()=>S.capas[S.cap]||null;
 /* ---------- ficha de retiro de residuos por establecimiento (19-12-2026) ---------- */
 const RET_CAMPOS=[['frecuencia','Frecuencia','Ej.: 2 veces por día'],['horario','Horario','Ej.: 7 y 14 h'],['responsable','Responsable','Ej.: Maestranza'],['medio','Medio de traslado','Ej.: carro cerrado'],['obs','Observaciones','']];
@@ -1519,9 +1525,9 @@ function pintar(){guardarVista();
       c.pts.forEach((q,i)=>h+=`<rect x="${q[0]-7/k}" y="${q[1]-7/k}" width="${14/k}" height="${14/k}" fill="#fff" stroke="#0D313F" stroke-width="${2/k}" data-v="${i}" style="cursor:move"/>`);
     }
   }
-  if(['dibujo','seguir','recorte','quitar','zona','zonac','pmed','area'].includes(S.modo)){
+  if(['dibujo','seguir','recorte','quitar','zona','zonac','pmed','area','tapar'].includes(S.modo)){
     const c=S.modo==='seguir'?S.circ[S.sel.id]:null;
-    const col=c?c.color:S.modo==='pmed'?'#00695C':S.modo==='zonac'?ZCde(S.zcAct).c:S.modo==='zona'?'#2E7D32':(S.modo==='recorte'||S.modo==='quitar'||S.modo==='area')?'#0D313F':tipo($('#nuevoTipo').value).c;
+    const col=c?c.color:S.modo==='pmed'?'#00695C':S.modo==='zonac'?ZCde(S.zcAct).c:S.modo==='zona'?'#2E7D32':(S.modo==='recorte'||S.modo==='quitar'||S.modo==='area'||S.modo==='tapar')?'#0D313F':tipo($('#nuevoTipo').value).c;
     const base=(c?[c.pts[c.pts.length-1]]:[]).concat(S.draft);
     const pts=base.concat(S.cursor&&base.length?[orto(base[base.length-1],imanDib(S.cursor))]:[]);
     const tg=S.modo==='dibujo'&&!c?tipo($('#nuevoTipo').value):null,gom=!!(tg&&tg.goma),colD=gom||/^#?f{3}(f{3})?$/i.test(String(col).replace('#',''))?'#1565C0':col;
@@ -2078,7 +2084,7 @@ function iniciarModo(m){
   S.modo=m;S.draft=[];S.cal=[];
   $('#lienzo').classList.add('dibujo');$('#barra').style.display='flex';$('#barraExtra').innerHTML='';
   const sinFin=['punto','loc','calle','norte','norte2'].includes(m);$('#bTerminar').style.display=sinFin?'none':'';$('#bUltimo').style.display=sinFin?'none':'';
-  $('#barraTxt').textContent=m==='area'?'Tocá de 4 a 8 esquinas del área a imprimir, siguiendo la forma del edificio. Al terminar, «Terminar» o doble toque (con 8 se cierra sola)':m==='lado'?'Tocá la ruta sucia en el pasillo donde tiene que ir pegada a la otra pared':m==='norte2'?'Tocá el punto A del plano: un lugar que puedas reconocer en Google Maps (por ejemplo, una esquina del edificio)':m==='norte'?'Tocá un punto del plano y después tocá hacia dónde queda el norte':m==='calle'?'Tocá en el plano dónde va el nombre de la calle':m==='loc'?'Tocá en el plano dónde va el nombre del local nuevo':m==='pmed'?'Tocá un marco de la puerta y después el otro (el ancho de paso). Seguí con la próxima o «Terminar»':m==='zonac'?'Tocá cada esquina del área de «'+ZCde(S.zcAct).n+'». Al terminar, «Terminar» o doble toque':m==='zona'?'Tocá cada esquina del contorno del servicio, siguiendo su forma (en L, en U…). Al terminar, «Terminar» o doble toque':m==='recorte'?'Tocá cada esquina del contorno del edificio (lo de afuera no sale en el croquis)':m==='quitar'?'Tocá cada esquina de la zona a quitar (patio, jardín, estacionamiento)':m==='dibujo'?'Tocá el inicio y cada quiebre del recorrido, en orden':m==='seguir'?'Tocá los quiebres que siguen':m==='punto'?'Tocá el lugar del punto':'Tocá los dos extremos de una medida conocida';
+  $('#barraTxt').textContent=m==='tapar'?'Tocá de 4 a 8 esquinas alrededor de lo que no tiene que salir impreso (por ejemplo, un depósito o un edificio aparte). Al terminar, «Terminar» o doble toque':m==='area'?'Tocá de 4 a 8 esquinas del área a imprimir, siguiendo la forma del edificio. Al terminar, «Terminar» o doble toque (con 8 se cierra sola)':m==='lado'?'Tocá la ruta sucia en el pasillo donde tiene que ir pegada a la otra pared':m==='norte2'?'Tocá el punto A del plano: un lugar que puedas reconocer en Google Maps (por ejemplo, una esquina del edificio)':m==='norte'?'Tocá un punto del plano y después tocá hacia dónde queda el norte':m==='calle'?'Tocá en el plano dónde va el nombre de la calle':m==='loc'?'Tocá en el plano dónde va el nombre del local nuevo':m==='pmed'?'Tocá un marco de la puerta y después el otro (el ancho de paso). Seguí con la próxima o «Terminar»':m==='zonac'?'Tocá cada esquina del área de «'+ZCde(S.zcAct).n+'». Al terminar, «Terminar» o doble toque':m==='zona'?'Tocá cada esquina del contorno del servicio, siguiendo su forma (en L, en U…). Al terminar, «Terminar» o doble toque':m==='recorte'?'Tocá cada esquina del contorno del edificio (lo de afuera no sale en el croquis)':m==='quitar'?'Tocá cada esquina de la zona a quitar (patio, jardín, estacionamiento)':m==='dibujo'?'Tocá el inicio y cada quiebre del recorrido, en orden':m==='seguir'?'Tocá los quiebres que siguen':m==='punto'?'Tocá el lugar del punto':'Tocá los dos extremos de una medida conocida';
   pintar();
 }
 function salirModo(){S.modo=null;S.draft=[];S.cal=[];S.cursor=null;$('#lienzo').classList.remove('dibujo');$('#barra').style.display='none';pintar();panel()}
@@ -2104,6 +2110,9 @@ function terminar(){
     if(S.zonaMarc&&S.marc[S.zonaMarc]){const id=S.zonaMarc;S.zonaMarc=null;salirModo();editarMarc(id,{zona:pts},true);S.sel={t:'m',id};panel();aviso('Zona del sector guardada: el croquis de este cartel sale recortado a esa zona.');return}
     editarCapa({zona:otra?[...zonas(C()),pts]:[pts]});salirModo();verZona();
     aviso(otra?'Parte agregada: el croquis toma todas las partes del servicio.':'Zona guardada: el croquis de este archivo sale recortado al servicio, completo.');
+  }else if(S.modo==='tapar'){
+    if(S.draft.length<3){aviso('Marcá al menos tres esquinas.');return}
+    const A=S.draft.slice(0,8).map(q=>q.map(Math.round)),k0=C();if(!k0){aviso('Abrí primero el archivo de trabajo.');salirModo();return}editarCapa({tapar:[...(k0.tapar||[]),A]});salirModo();aviso('Listo: esa parte no sale en el croquis de este archivo. Para volver a mostrarla, en el croquis: «Mostrar lo oculto».');setTimeout(()=>$('#bCroquis').click(),150);
   }else if(S.modo==='area'){
     if(S.draft.length<3){aviso('Marcá al menos tres esquinas (lo ideal, de 4 a 8).');return}
     const A=S.draft.slice(0,8).map(q=>q.map(Math.round));if(C())editarCapa({areaImp:A});else editarPlano({areaImp:A});salirModo();aviso('Área a imprimir guardada: lo de afuera no sale en el croquis.');setTimeout(()=>{$('#bCroquis').click();$('#qEncuadre').value='area'},150);
@@ -2168,9 +2177,9 @@ svg.addEventListener('pointerdown',e=>{
   punteros.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(punteros.size===2){const [a,b]=[...punteros.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),k:S.v.k};arr=null;return}
   const p=aImg(e),t=e.target;
-  if(['dibujo','seguir','recorte','quitar','zona','zonac','area'].includes(S.modo)){
+  if(['dibujo','seguir','recorte','quitar','zona','zonac','area','tapar'].includes(S.modo)){
     const prev=S.draft.length?S.draft[S.draft.length-1]:(S.modo==='seguir'?S.circ[S.sel.id].pts.slice(-1)[0]:null);
-    S.draft.push(orto(prev,imanDib(p)));pintar();if(S.modo==='area'&&S.draft.length>=8)terminar();return;
+    S.draft.push(orto(prev,imanDib(p)));pintar();if((S.modo==='area'||S.modo==='tapar')&&S.draft.length>=8)terminar();return;
   }
   if(S.modo==='norte2'){
     S.draft.push(p);
@@ -2257,7 +2266,7 @@ const fin=e=>{
   arr=null;lz.style.cursor='';
 };
 svg.addEventListener('pointerup',fin);svg.addEventListener('pointercancel',fin);
-svg.addEventListener('dblclick',e=>{if(['dibujo','seguir','recorte','quitar','zona','zonac','area'].includes(S.modo)){S.draft.pop();terminar()}});
+svg.addEventListener('dblclick',e=>{if(['dibujo','seguir','recorte','quitar','zona','zonac','area','tapar'].includes(S.modo)){S.draft.pop();terminar()}});
 lz.addEventListener('wheel',e=>{e.preventDefault();const r=lz.getBoundingClientRect();zoom(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top)},{passive:false});
 addEventListener('keydown',e=>{
   if(e.target.matches('input,textarea,select')&&e.key!=='Enter'&&e.key!=='Escape')return;
@@ -2546,7 +2555,7 @@ const LOGO_HYSL='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA+gAAABSCAMAAADwx
 /* logo institucional del establecimiento para el encabezado del croquis (archivos logo-hmh.png / logo-hzt.png del repositorio) */
 function logoEstDe(p){const t=((p&&p.est)||'')+' '+((p&&p.id)||'');if(/caps|centro de salud/i.test((p&&p.est)||''))return /trelew/i.test(p.est)?'logo-hzt.png':null;if(/humphreys|\bHMH\b|fp-hmh/i.test(t))return 'logo-hmh.png';if(/zonal\s+(de\s+)?trelew|margara|fp-hzt-/i.test(t))return 'logo-hzt.png';return null}
 /* recuadro de lo dibujado en la imagen del plano (sin los márgenes blancos), en coordenadas del plano; se calcula una vez por imagen */
-const _inkBB={};async function inkBBox(p){const key=p.id+'|'+(p.src||'');if(_inkBB[key]!==undefined)return _inkBB[key];let r=null;try{const im=await cargarImg(await urlDe(p.src)),f=Math.min(1,900/Math.max(p.w,p.h)),W=Math.max(1,Math.round(p.w*f)),H=Math.max(1,Math.round(p.h*f)),cv=document.createElement('canvas');cv.width=W;cv.height=H;const c2=cv.getContext('2d',{willReadFrequently:true});c2.drawImage(im,0,0,W,H);const d=c2.getImageData(0,0,W,H).data;let x0=W,y0=H,x1=-1,y1=-1;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;if(d[i+3]>40&&(d[i]+d[i+1]+d[i+2])<690){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}if(x1>=0)r=[x0/f,y0/f,(x1+1)/f,(y1+1)/f]}catch(e){r=null}_inkBB[key]=r;return r}
+const _inkBB={};async function inkBBox(p,tap){tap=tap||[];const key=p.id+'|'+(p.src||'')+'|'+JSON.stringify(tap);if(_inkBB[key]!==undefined)return _inkBB[key];let r=null;try{const im=await cargarImg(await urlDe(p.src)),f=Math.min(1,900/Math.max(p.w,p.h)),W=Math.max(1,Math.round(p.w*f)),H=Math.max(1,Math.round(p.h*f)),cv=document.createElement('canvas');cv.width=W;cv.height=H;const c2=cv.getContext('2d',{willReadFrequently:true});c2.drawImage(im,0,0,W,H);const d=c2.getImageData(0,0,W,H).data;let x0=W,y0=H,x1=-1,y1=-1;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;if(d[i+3]>40&&(d[i]+d[i+1]+d[i+2])<690&&!(tap.length&&tap.some(a=>dentroPol([x/f,y/f],a)))){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}if(x1>=0)r=[x0/f,y0/f,(x1+1)/f,(y1+1)/f]}catch(e){r=null}_inkBB[key]=r;return r}
 async function logoEstImg(p){const f=logoEstDe(p);if(!f)return null;try{return await cargarImg(f)}catch(e){return null}}
 function cargarImg(src){return new Promise((ok,mal)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=mal;i.src=src})}
 let croqCache=null;
@@ -2567,6 +2576,7 @@ function prepCroquis(){
   $('#qCircs').innerHTML=cs.length?cs.map(c=>`<label><input type="checkbox" value="${esc(c.id)}" ${c.visible!==false?'checked':''}><svg class="sw" viewBox="0 0 30 12"><path d="M1 6H29" stroke="${esc(c.color)}" stroke-width="4" stroke-dasharray="${c.cond==='sucio'?'7 4':c.cond==='neutro'?'2 4':'none'}"/></svg>${esc(c.nombre)}</label>`).join(''):'<span class="nota">Sin circuitos: el croquis sale solo con el plano y los puntos.</span>';
   $('#qEncuadre').value=k&&k.zona?'zona':areaImp()?'area':(p.recorte||[]).length?'edif':'todo';
   {const bx=$('#qAreaX');if(bx)bx.hidden=!areaImp()}
+  {const tx=$('#qTaparX'),nt=((k&&k.tapar)||[]).length;if(tx){tx.hidden=!nt;tx.lastChild.textContent='Mostrar lo oculto ('+nt+(nt===1?' parte':' partes')+')'}}
   {const cg=$('#qGiro90');if(cg)cg.checked=!!((k&&k.giroCq!=null)?k.giroCq:p.giroCq)}
   try{const r=JSON.parse(localStorage.getItem('circuitos-hys-rot')||'null');if(r){$('#qRot').value=r.modoR;$('#qRC').checked=r.oR.c;$('#qRN').checked=r.oR.n;$('#qRM').checked=r.oR.m}}catch(e){}
   $('#qTel').value=telDe(p);{const qa=$('#qAlarma');if(qa)qa.value=alarmaDe(p)}
@@ -2575,7 +2585,7 @@ function prepCroquis(){
   {const oc=$('#qQue').querySelector('option[value=circ]');const ev=k&&(temaK(k)||{}).id==='evac',rs=k&&(temaK(k)||{}).id==='rsg';oc.textContent=ev?'Plano general de evacuación (sin «Usted está aquí»)':rs?'Mapa de riesgos general de la planta':'Croquis del archivo (circuitos y puntos)';$('#qQue').querySelectorAll('option[data-aq]').forEach(o=>{const mq=S.marc[o.value.slice(5)];if(mq)o.textContent='Cartel '+codCartel(mq)+(secDeM(mq)?' · '+(secDeM(mq).nombre||'s/d'):'')+(mq.nombre?' · '+mq.nombre:'')+(mq.mira==null?' (falta marcar la pared)':'')});$('#qQue').querySelectorAll('option[data-sec]').forEach(o=>o.remove());if(ev||rs)secsK(k).filter(x=>x.zona&&x.zona.length>2).slice().reverse().forEach(x=>oc.insertAdjacentHTML('afterend',`<option data-sec value="sec:${esc(x.id)}">${rs?'Mapa de riesgos · '+esc(x.nombre||'s/d'):'Servicio · '+esc(x.nombre||'s/d')+' (sin «Usted está aquí»)'}</option>`));$('#qTodos').hidden=!$('#qQue').querySelector('option[data-aq]');$('#qServ').hidden=!$('#qQue').querySelector('option[data-sec]')}
   $('#qQue').value=esZonasC(k)?'zonas':k?'circ':'base-loc';ponerQue();
   llenarJunto();cqMetaCargar();return true}
-$('#qGiro90').onchange=e=>{if(C())editarCapa({giroCq:e.target.checked});else editarPlano({giroCq:e.target.checked})};$('#qArea').onclick=()=>{$('#dlgCroquis').close();iniciarModo('area')};$('#qAreaX').onclick=()=>{if(C()&&C().areaImp)editarCapa({areaImp:null});else editarPlano({areaImp:null});$('#qEncuadre').value=(P().recorte||[]).length?'edif':'todo';$('#qAreaX').hidden=true;aviso('Listo: se quitó el área marcada. El croquis sale con el plano completo.')};
+$('#qTapar').onclick=()=>{if(!C()){aviso('Abrí primero el archivo de trabajo.');return}$('#dlgCroquis').close();iniciarModo('tapar')};$('#qTaparX').onclick=()=>{if(C())editarCapa({tapar:[]});$('#qTaparX').hidden=true;aviso('Listo: vuelve a salir todo el plano en el croquis de este archivo.')};$('#qGiro90').onchange=e=>{if(C())editarCapa({giroCq:e.target.checked});else editarPlano({giroCq:e.target.checked})};$('#qArea').onclick=()=>{$('#dlgCroquis').close();iniciarModo('area')};$('#qAreaX').onclick=()=>{if(C()&&C().areaImp)editarCapa({areaImp:null});else editarPlano({areaImp:null});$('#qEncuadre').value=(P().recorte||[]).length?'edif':'todo';$('#qAreaX').hidden=true;aviso('Listo: se quitó el área marcada. El croquis sale con el plano completo.')};
 $('#bCroquis').onclick=()=>{croqCache=null;if(!prepCroquis()){aviso('Primero elegí un plano.');return}ponerAnxDet();$('#qMsg').textContent='';$('#dlgCroquis').showModal()};
 function llenarJunto(){const k=C(),sel=$('#qJunto');if(!sel)return;const ks=Object.values(S.capas).filter(x=>x&&(!k||x.id!==k.id)&&S.pl[x.pid]&&!S.pl[x.pid].oculto),pa=P(),mismo=x=>pa&&S.pl[x.pid].est===pa.est;
   const grupos={};ks.sort((a,b)=>(mismo(b)-mismo(a))||(S.pl[a.pid].orden||99)-(S.pl[b.pid].orden||99)||String(a.nombre).localeCompare(String(b.nombre))).forEach(x=>{const pl=S.pl[x.pid],g=(pl.est||'').split('·').pop().trim()+' · '+(pl.planta||pl.nombre||'');(grupos[g]=grupos[g]||[]).push(x)});
@@ -2610,7 +2620,9 @@ async function armarCroquis(){
   try{if(kq&&(temaK(kq)||{}).id==='res')localStorage.setItem('circuitos-hys-cq-res-'+p.id,Date.now())}catch(e){}
   const ids=esBase||que==='zonas'?[]:[...$('#qCircs').querySelectorAll('input:checked')].map(i=>i.value);
   const _zq=que.startsWith('sec:')?((secsK(kq).find(x=>x.id===que.slice(4))||{}).zona||null):que.startsWith('aqui:')?zonaAq(S.marc[que.slice(5)]):((($('#qEncuadre')||{}).value==='area'&&areaImp())?areaImp():null),_zb=_zq&&_zq.length>2?(()=>{const xx=_zq.map(q=>q[0]),yy=_zq.map(q=>q[1]);return[Math.min(...xx),Math.min(...yy),Math.max(...xx),Math.max(...yy)]})():null,_enZ=(x,y)=>!_zb||(x>=_zb[0]&&x<=_zb[2]&&y>=_zb[1]&&y<=_zb[3]&&dentroPol([x,y],_zq)),_segZ=c=>!_zb||(c.pts||[]).some((a,i,A)=>{if(_enZ(a[0],a[1]))return true;const b=A[i+1];if(!b)return false;for(let t=0;t<=1;t+=.05)if(_enZ(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t))return true;return false});
-  const cs=ids.map(id=>S.circ[id]).filter(Boolean).filter(_segZ).sort(ordC),ms=(esBase?marcsPlano().filter(q=>!q.cap):marcsPlano().filter(q=>!esRefM(q))).filter(q=>q.tipo!=='aqui'||(que.startsWith('aqui:')&&q.id===que.slice(5))).filter(q=>(!_zb&&!q.cap)||(_enZ(q.x,q.y)&&(q.tipo!=='sal'||cartelOk(q,_enZ)))),xs=cruces(cs),csCons=circsPlano().filter(esCons);
+  /* partes del plano que el archivo oculta al imprimir (campo tapar): lo de adentro (imagen, construcciones y puntos) no sale */
+  const _tapQ=((kq&&kq.tapar)||[]).filter(a=>a&&a.length>2),_enTap=(x,y)=>_tapQ.some(a=>dentroPol([x,y],a));
+  const cs=ids.map(id=>S.circ[id]).filter(Boolean).filter(_segZ).sort(ordC),ms=(esBase?marcsPlano().filter(q=>!q.cap):marcsPlano().filter(q=>!esRefM(q))).filter(q=>q.tipo!=='aqui'||(que.startsWith('aqui:')&&q.id===que.slice(5))).filter(q=>(!_zb&&!q.cap)||(_enZ(q.x,q.y)&&(q.tipo!=='sal'||cartelOk(q,_enZ)))).filter(q=>!_enTap(q.x,q.y)),xs=cruces(cs),csCons=circsPlano().filter(esCons);
   /* plano de evacuación (todas las rutas son de evacuación): se suman los elementos de seguridad del plano (extintores, hidrantes, pulsadores de alarma) aunque estén en otros archivos; la leyenda no lista circuitos sino esos elementos y la instrucción de seguir la línea verde */
   const esEvQ=!esBase&&!que.startsWith('aqui:')&&cs.length>0&&cs.every(c=>esEvT(c.tipo));
   if(esEvQ){const SEG=['ext','hid','pul','esc'],ya=ms.filter(q=>SEG.includes(q.tipo));for(const m0 of Object.values(S.marc)){if(m0.pid!==p.id||!SEG.includes(m0.tipo)||!isFinite(+m0.x)||!isFinite(+m0.y)||ms.includes(m0))continue;if(/^sin posici/i.test(m0.obs||''))continue;if(_zb&&!_enZ(+m0.x,+m0.y))continue;if((p.recorte||[]).length&&!p.recorte.some(pl=>dentroPol([+m0.x,+m0.y],pl)))continue;if(ya.some(q=>q.tipo===m0.tipo&&Math.hypot(+q.x-m0.x,+q.y-m0.y)<1.2*(+p.escala||20)))continue;ms.push(m0);ya.push(m0)}}
@@ -2619,7 +2631,7 @@ async function armarCroquis(){
   await document.fonts.load('600 16px "Plus Jakarta Sans"').catch(()=>{});
   const F=(w,s)=>`${w} ${u(s)}px "Plus Jakarta Sans",Helvetica,Arial,sans-serif`;
   g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
-  const m=8,esHospQ=tipoEstDe(p.est)==='hosp';let zq=esHospQ?.8:.88;let colW=ref2?0:hoja==='a3'?(esHospQ?94:102):(esHospQ?76:84);
+  const m=8,esHospQ=tipoEstDe(p.est)==='hosp';let zq=1.3;let colW=ref2?0:hoja==='a3'?(esHospQ?94:102):(esHospQ?76:84);
   // encabezado
   let tamTitQ=6.6;
   const lgEst=await logoEstImg(p);
@@ -2648,7 +2660,7 @@ async function armarCroquis(){
   else if(enc==='area'&&areaImp()){const pts=areaImp().map(RT),xx=pts.map(q=>q[0]),yy=pts.map(q=>q[1]),pad=20;reg={x:Math.min(...xx)-pad,y:Math.min(...yy)-pad,w:Math.max(...xx)-Math.min(...xx)+2*pad,h:Math.max(...yy)-Math.min(...yy)+2*pad}}
   else if(enc==='edif'&&(p.recorte||[]).length){const pts=p.recorte.flat().map(RT);const xx=pts.map(q=>q[0]),yy=pts.map(q=>q[1]);const pad=40;reg={x:Math.min(...xx)-pad,y:Math.min(...yy)-pad,w:Math.max(...xx)-Math.min(...xx)+2*pad,h:Math.max(...yy)-Math.min(...yy)+2*pad}}
   else if(enc==='circ'&&(cs.length||ms.length)){const pts=cs.flatMap(c=>c.pts).concat(ms.map(q=>[q.x,q.y])).map(RT);const xx=pts.map(q=>q[0]),yy=pts.map(q=>q[1]);const pad=Math.max(120,(Math.max(...xx)-Math.min(...xx))*.12);reg={x:Math.min(...xx)-pad,y:Math.min(...yy)-pad,w:Math.max(...xx)-Math.min(...xx)+2*pad,h:Math.max(...yy)-Math.min(...yy)+2*pad}}
-  else{/* plano completo: solo lo dibujado (sin márgenes blancos de la imagen), más todo lo marcado */const ib=await inkBBox(p);if(ib){const pts=[[ib[0],ib[1]],[ib[2],ib[1]],[ib[2],ib[3]],[ib[0],ib[3]]].concat(cs.flatMap(c=>c.pts||[]),ms.map(q=>[q.x,q.y])).filter(q=>q&&isFinite(q[0])&&isFinite(q[1])).map(RT),r0=bb(pts,0);reg=bb(pts,Math.max(r0.w,r0.h)*.025)}else reg=bb([[0,0],[p.w,0],[p.w,p.h],[0,p.h]].map(RT),0)}
+  else{/* plano completo: solo lo dibujado (sin márgenes blancos de la imagen ni las partes ocultas), más todo lo marcado */const ib=await inkBBox(p,_tapQ);if(ib){const pts=[[ib[0],ib[1]],[ib[2],ib[1]],[ib[2],ib[3]],[ib[0],ib[3]]].concat(cs.flatMap(c=>c.pts||[]),ms.map(q=>[q.x,q.y])).filter(q=>q&&isFinite(q[0])&&isFinite(q[1])&&!_enTap(q[0],q[1])).map(RT),r0=bb(pts,0);reg=bb(pts,Math.max(r0.w,r0.h)*.025)}else reg=bb([[0,0],[p.w,0],[p.w,p.h],[0,p.h]].map(RT),0)}
   /* calles: siempre en los cuatro bordes, 1 punto menos que el título; el plano queda centrado con una franja libre igual en los cuatro lados */
   const tzCalle=u(Math.max(3,tamTitQ-.3528)),pdC=callesQ.length?tzCalle*1.45:0;
   const ar=(u(mw)-2*pdC)/(u(mh)-2*pdC);if(reg.w/reg.h>ar){const nh=reg.w/ar;reg.y-=(nh-reg.h)/2;reg.h=nh}else{const nw=reg.h*ar;reg.x-=(nw-reg.w)/2;reg.w=nw}
@@ -2689,6 +2701,7 @@ async function armarCroquis(){
       ls.forEach((o,i)=>{const pos=(vert?oy:ox)+len*(i+1)/(n+1),txt=(ld==='b'?'↓ ':'↑ ')+o.cl.n;if(vert)pinta(txt,ld==='l'?ox+mg:ox+u(mw)-mg,pos,ld==='l'?-90:90,tz);else pinta(txt,pos,ld==='t'?oy+mg:oy+u(mh)-mg,0,tz)})}}
   recortarQ();
   for(const ci of csCons.filter(x=>!esGoma(x))){if(ci.pts.length<2)continue;if(esArea(ci)){if(ci.pts.length<3)continue;g.fillStyle='#fff';g.beginPath();ci.pts.forEach((q,i)=>{const t=T(q);i?g.lineTo(t[0],t[1]):g.moveTo(t[0],t[1])});g.closePath();g.fill();if(esEsc(ci)){g.strokeStyle='#0D313F';g.lineWidth=2;g.stroke();g.lineWidth=1;for(const [a,b] of pasosEsc(ci.pts)){const ta=T(a),tb=T(b);g.beginPath();g.moveTo(ta[0],ta[1]);g.lineTo(tb[0],tb[1]);g.stroke()}}continue}g.strokeStyle=ci.color;g.lineWidth=espPx(ci)*k;g.lineJoin='miter';g.lineCap='square';g.beginPath();ci.pts.forEach((q,i)=>{const t=T(q);i?g.lineTo(t[0],t[1]):g.moveTo(t[0],t[1])});g.stroke();if(tipo(ci.tipo).vidrio){g.strokeStyle='#0D313F';g.lineWidth=Math.max(.6,espPx(ci)*k*.12);g.lineCap='butt';g.stroke()}}
+  if(_tapQ.length){g.fillStyle='#fff';for(const a of _tapQ){const pad=u(.6);g.beginPath();traza(a);g.fill();g.lineWidth=pad*2;g.strokeStyle='#fff';g.stroke()}}
   const lw=u(.9);
   const flechasQ=(pts,col,tp,sinP,rtx)=>{const fz=faseTipo(tp);g.fillStyle=col;if(esEvT(tp)){flechasEvQ(pts,sinP,rtx);return}for(let i=1;i<pts.length;i++){const a=T(pts[i-1]),b=T(pts[i]),L=Math.hypot(b[0]-a[0],b[1]-a[1]);for(const t0 of tsFlechas(L,u(55),u(10),fz,tp,i===pts.length-1)){const t=t0===1?Math.max(0,1-u(2.1)/(L||1)):t0,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,an=Math.atan2(b[1]-a[1],b[0]-a[0]),s=u(2.1);g.beginPath();g.moveTo(x+Math.cos(an)*s,y+Math.sin(an)*s);g.lineTo(x+Math.cos(an+2.5)*s,y+Math.sin(an+2.5)*s);g.lineTo(x+Math.cos(an-2.5)*s,y+Math.sin(an-2.5)*s);g.fill()}}};
   const csD=conExtra(cs),gruposQ=gruposUnir(csD),enRedQ=new Set(gruposQ.flat().map(c=>c.id)),ladoQ=ladoTipos(csD,Math.max(tolUnir(p)*.6,lw*1.5/k)),pasoQ=pasoRes(lw*2.1/k,ladoQ,p),lwR=Math.min(lw,pasoQ*k*.8);
@@ -2777,7 +2790,7 @@ async function armarCroquis(){
   // columna de referencias
   let cx=0,cy=my,multi=false,yTop=my,xCol=0;
   const yFin=H-m-17;let desb=false;
-  const lim=n=>{if(cy<=yFin-Math.max(0,n-14))return false;if(multi&&xCol+2*colW+6<=W-m+.5){cx+=colW+6;xCol+=colW+6;cy=yTop;return false}return true};
+  const lim=n=>{if(cy<=yFin-Math.max(0,n-14))return false;if(multi&&xCol+2*colW+6<=W-m+.5){cx+=colW+6;xCol+=colW+6;cy=yTop;return false}desb=true;return true};
   const columna=async()=>{const linea=(t,w,s,col)=>{s*=zq;g.fillStyle=col||'#33404a';g.font=F(w,s);g.textBaseline='top';const pal=String(t).split(' ');let l='';for(const pa of pal){const pr=l?l+' '+pa:pa;if(g.measureText(pr).width>u(colW-2-(cx-xCol))&&l){esc1(l,s);l=pa}else l=pr}if(l)esc1(l,s)};
   const esc1=(l,s)=>{if(cy+s>yFin){if(multi&&xCol+2*colW+6<=W-m+.5){const d=cx-xCol;cx+=colW+6;xCol+=colW+6;cx=xCol+d;cy=yTop}else{desb=true;return}}g.fillText(l,u(cx),u(cy));cy+=s*1.28};
   const titulo=t=>{cy+=1.1;g.fillStyle='#0D313F';g.fillRect(u(cx),u(cy),u(colW),u(.35));cy+=1.2;linea(t,700,3.6,'#0D313F');cy+=.4};
@@ -2818,12 +2831,14 @@ async function armarCroquis(){
   {const exQ=ms.filter(q=>q.tipo==='ext');const fu=new Set();exQ.forEach(q=>(CL_FUEGO[q.clase]||[]).forEach(x=>fu.add(x)));if(fu.size&&!lim(18)){titulo('Clases de fuego de los extintores');for(const f of FUEGOS.filter(f=>fu.has(f.l))){if(lim(12))break;simFuego(g,f,u(cx+2.5),u(cy+1.6),u(1.25));const x0=cx;cx+=7;linea(f.l+' · '+f.n,400,2.7);cx=x0}}}
   if(ms.some(q=>mtipo(q.tipo).rg)&&!lim(22)){titulo('Nivel de riesgo');linea('Círculo chico: bajo · mediano: medio · grande con anillo: alto.',400,2.6)}
   if(hayLS(cs)&&!lim(26)){titulo('Cruces limpio – sucio');linea(xs.length?`${xs.length} cruce${xs.length>1?'s':''} marcado${xs.length>1?'s':''} con «!» en naranja: revisar horarios o recorridos.`:'Sin cruces entre circuitos limpios y sucios.',400,2.9)}
-  const tel=$('#qTel').value.trim();if(tel!==telDe(p).trim())editarPlano({tel,telMod:Date.now()});try{localStorage.setItem('circuitos-hys-tel-'+p.est,tel)}catch(e){}if(telSi&&tel&&!lim(24)){titulo('Teléfonos de emergencia');const tl=tel.split(/\n/).filter(x=>x.trim()),ts=tl.length>6?2.7:3.2;tl.forEach(l=>{if(!lim(20))linea(l,700,ts,'#C62828')})}
+  const tel=$('#qTel').value.trim();if(tel!==telDe(p).trim())editarPlano({tel,telMod:Date.now()});try{localStorage.setItem('circuitos-hys-tel-'+p.est,tel)}catch(e){}if(telSi&&tel&&!lim(24)){titulo('Teléfonos de emergencia');const tl=tel.split(/\n/).filter(x=>x.trim()&&!TEL_FUERA.test(x)),ts=tl.length>6?2.7:3.2;tl.forEach(l=>{if(!lim(20))linea(l,700,ts,'#C62828')})}
+  /* escala gráfica: va en la columna, debajo de las referencias y los teléfonos (ya no en la imagen del plano) */
+  if(+p.escala>0&&!lim(22)){const mmM=(+p.escala)*k/u(1),cand=[1,2,5,10,20,25,50,100,200].filter(v=>v*mmM<=colW*.8),L=cand.length?cand[cand.length-1]:1,bw=L*mmM,sg=bw/5;titulo('Escala gráfica');const y0=cy+.8,hb=1.6*zq;g.lineWidth=u(.25);g.strokeStyle='#0D313F';for(let i=0;i<5;i++){g.fillStyle=i%2?'#fff':'#0D313F';g.fillRect(u(cx+i*sg),u(y0),u(sg),u(hb));g.strokeRect(u(cx+i*sg),u(y0),u(sg),u(hb))}g.fillStyle='#4A5560';g.font=F(500,2.6*zq);g.textBaseline='top';g.textAlign='left';g.fillText('0',u(cx),u(y0+hb+.6));g.textAlign='right';g.fillText(String(L).replace('.',',')+' m',u(cx+bw),u(y0+hb+.6));g.textAlign='left';cy=y0+hb+.6+3.4*zq;const r=Math.round(1000/mmM/10)*10;linea(`Aprox. 1:${r.toLocaleString('es-AR')} impreso en ${hoja.toUpperCase()} al 100 %.`,400,2.4,'#5b6770')}
   if(!esEvQ&&!esBase&&(mAq||(kq&&(temaK(kq)||{}).id==='evac'))&&!lim(26)){const ob=obsEscape(kq);titulo('Observaciones de medios de escape');if(ob.length)ob.forEach(o=>{if(!lim(16))linea('• '+o,600,2.8,'#B71C1C')});else linea('Las salidas cumplen con los anchos cargados.',400,2.8,'#1B5E20');if(!lim(14))linea('Base: Dto. 351/79, Anexo VII (medios de escape): unidad de ancho de salida 0,55 m (0,45 m desde la tercera en edificios nuevos); n = N/100; mínimo 2 unidades.',400,2.4,'#5b6770')}
   const obs=$('#qObs').value.trim();if(obs&&!lim(24)){titulo('Observaciones');linea(obs,400,2.9)}
   };
   const conLocs=ref2&&$('#qRot').value!=='nada';
-  if(!ref2){const gR=g,cs2=document.createElement('canvas');cs2.width=c.width;cs2.height=c.height;for(let i=0;i<8;i++){g=cs2.getContext('2d');desb=false;cx=W-m-colW;xCol=cx;cy=my;await columna();g=gR;if(!desb||zq<.5)break;zq*=.9}desb=false;cx=W-m-colW;xCol=cx;cy=my;await columna();if(desb)aviso('Las referencias no entran en la columna: tildá «Referencias en una segunda hoja» o elegí A3.')}
+  if(!ref2){const gR=g,cs2=document.createElement('canvas');cs2.width=c.width;cs2.height=c.height;for(let i=0;i<20;i++){g=cs2.getContext('2d');g.clearRect(0,0,cs2.width,cs2.height);desb=false;cx=W-m-colW;xCol=cx;cy=my;await columna();g=gR;if(!desb||zq<.5)break;zq*=.94}desb=false;cx=W-m-colW;xCol=cx;cy=my;await columna();if(desb)aviso('Las referencias no entran en la columna: tildá «Referencias en una segunda hoja» o elegí A3.')}
   // pie
   const pie=async()=>{
   const py=H-m-14;
@@ -3436,10 +3451,31 @@ async function llamar(p,post){
   const j=await r.json();if(!j.ok)throw new Error(j.error||'Error del servicio');return j}
 const cacheUrl={};
 function b64aBlob(b64,tipo){const bin=atob(b64),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:tipo})}
+/* Los planos dibujados por HySL (fp-*, fh-*) traían en el margen las cotas generales (línea con «… m» arriba y a la derecha) y la escala gráfica con el rótulo abajo.
+   Belén: «las líneas de los metros no deben salir en ningún plano». Se quitan al cargar la imagen (sin tocar el archivo): cada una es una franja angosta del borde,
+   separada del dibujo por una franja blanca, con una línea larga (cotas) o la barra de escala. La escala sale ahora en la columna de referencias del croquis. */
+async function limpiarDecor(blob){
+  const bm=await createImageBitmap(blob),W=bm.width,H=bm.height,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(bm,0,0);
+  const id=g.getImageData(0,0,W,H),d=id.data,tinta=i=>Math.min(d[i],d[i+1],d[i+2])<228;let cambio=false;
+  const filas=()=>{const r=new Uint32Array(H);for(let y=0;y<H;y++){let n=0;for(let x=0,i=y*W*4;x<W;x++,i+=4)if(tinta(i))n++;r[y]=n}return r},cols=()=>{const c=new Uint32Array(W);for(let y=0;y<H;y++)for(let x=0,i=y*W*4;x<W;x++,i+=4)if(tinta(i))c[x]++;return c};
+  const corrida=(a0,a1,b0,b1,hz)=>{let mx=0;for(let a=a0;a<=a1;a++){let run=0,gap=0;for(let b=b0;b<=b1;b++){const i=hz?(a*W+b)*4:(b*W+a)*4;if(tinta(i)){run+=gap+1;gap=0;if(run>mx)mx=run}else if(run&&gap<2)gap++;else{run=0;gap=0}}}return mx};
+  const blanquear=(x0,y0,x1,y1)=>{x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(W-1,x1);y1=Math.min(H-1,y1);for(let y=y0;y<=y1;y++)for(let x=x0,i=(y*W+x0)*4;x<=x1;x++,i+=4){d[i]=d[i+1]=d[i+2]=255;d[i+3]=255}cambio=true};
+  /* busca desde un borde la primera franja con tinta y hasta dónde llega antes de un blanco de gapMin */
+  const franja=(prof,desdeFin,gapMin)=>{const n=prof.length;let a=desdeFin?n-1:0;const st=desdeFin?-1:1;while(a>=0&&a<n&&!prof[a])a+=st;if(a<0||a>=n)return null;const ini=a;let gap=0,b=a;while(b>=0&&b<n){if(!prof[b]){if(++gap>=gapMin)break}else gap=0;b+=st}if(b<0||b>=n)return null;const fin=b-st*gap;return desdeFin?[fin,ini]:[ini,fin]};
+  // cota de arriba
+  let R=filas(),f=franja(R,false,Math.max(6,Math.round(H*.008)));
+  if(f&&f[1]-f[0]<=H*.045&&f[1]<H*.3&&corrida(f[0],f[1],0,W-1,true)>=W*.25)blanquear(0,f[0]-2,W-1,f[1]+2);
+  // escala gráfica y rótulo de abajo
+  R=filas();f=franja(R,true,Math.max(6,Math.round(H*.008)));
+  if(f&&f[1]-f[0]<=H*.05&&f[0]>H*.6){let az=0;for(let y=f[0];y<=f[1];y++)for(let x=0,i=y*W*4;x<W;x++,i+=4)if(d[i+2]>d[i]+25&&d[i]<90)az++;if(az>20)blanquear(0,f[0]-2,W-1,f[1]+2)}
+  // cota de la derecha
+  const C=cols();f=franja(C,true,Math.max(6,Math.round(W*.008)));
+  if(f&&f[1]-f[0]<=W*.07&&f[0]>W*.65&&corrida(f[0],f[1],0,H-1,false)>=H*.25)blanquear(f[0]-2,0,f[1]+2,H-1);
+  if(!cambio)return blob;g.putImageData(id,0,0);return await new Promise((ok,mal)=>cv.toBlob(b=>b?ok(b):mal(new Error('png')),'image/png'))}
 function urlDe(nom){
   if(!nom)return Promise.reject(new Error('Sin archivo'));
   if(/^(data:|blob:|https?:)/.test(nom)||!api)return Promise.resolve(nom);
-  if(!cacheUrl[nom])cacheUrl[nom]=llamar({accion:'archivo',nombre:nom}).then(j=>URL.createObjectURL(b64aBlob(j.base64,j.tipo))).catch(e=>{delete cacheUrl[nom];throw e});
+  if(!cacheUrl[nom])cacheUrl[nom]=llamar({accion:'archivo',nombre:nom}).then(async j=>{let b=b64aBlob(j.base64,j.tipo);if(/^planos\/(hd\/)?f[ph]-/.test(nom)&&/^image\//.test(j.tipo||''))b=await limpiarDecor(b).catch(()=>b);return URL.createObjectURL(b)}).catch(e=>{delete cacheUrl[nom];throw e});
   return cacheUrl[nom]}
 async function textoDe(nom){if(!api){const r=await fetch(nom);return r.text()}const u=await urlDe(nom);const r=await fetch(u);return r.text()}
 new MutationObserver(ms=>{if(!api)return;for(const m of ms)for(const n of m.addedNodes){if(!n.querySelectorAll)continue;[...(n.tagName==='IMG'?[n]:[]),...n.querySelectorAll('img')].forEach(im=>{const s0=im.getAttribute('src')||'';if(/^(subidos\/|planos\/|drive:)/.test(s0)&&!im.dataset.res){im.dataset.res='1';im.removeAttribute('src');urlDe(s0).then(u=>im.src=u).catch(()=>{})}})}}).observe(document.body,{childList:true,subtree:true});
