@@ -542,6 +542,7 @@ dialog p,dialog li{font-size:14px}
     <li><b>Textos sobre el plano (nombres de pasillos, sectores, «Texto libre»):</b> salen sobre un fondo blanco para que se lean encima de las áreas sombreadas. Para escribir en dos o más renglones, tocá el texto y en «Texto» apretá Enter donde querés cortar. Sale igual en pantalla y en el croquis impreso.</li>
     <li><b>Calles:</b> en los planos que tienen su ubicación en el mapa (ficha del plano), «Calles desde el mapa» (panel del plano, junto a «Agregar calle») busca en OpenStreetMap las calles con nombre que rodean al edificio y las pone en el borde más cercano, con su dirección. Si el plano no tiene calles, se cargan solas la primera vez que abrís el croquis. Las calles salen siempre en el croquis («Nombres de las calles» viene tildado); si quedan fuera del recorte, aparecen en el borde con una flecha. Se pueden mover, girar, renombrar o borrar, y también agregar a mano.</li>
     <li><b>Encuadre del croquis · Área marcada en el plano:</b> para imprimir solo una parte del plano (por ejemplo, el edificio sin el resto del predio), en el croquis tocá «Marcar el área a imprimir» y después de 4 a 8 esquinas siguiendo la forma del edificio («Terminar» o doble toque; con 8 se cierra sola). Lo que queda afuera no sale en el croquis. El encuadre pasa a «Área marcada en el plano» y queda guardado en el archivo de trabajo. Para cambiarla, volvé a marcarla. Las otras opciones: «Contorno del edificio» (si el plano tiene el recorte del edificio), «Plano completo», «Solo la zona de los circuitos» y «Lo que se ve en pantalla».</li>
+    <li><b>Que no se pierda información (23-12-2026):</b> antes de guardar, la herramienta vuelve a leer la planilla y combina los cambios campo por campo: si una ficha se completó desde otra computadora, el celular o la planilla, no se pisa. Al volver a la pestaña también se actualiza sola. «Guardado», arriba, confirma que quedó en la planilla; si dice «No se pudo guardar», no cierres la página: lo reintenta sola. Las fotos se eligen de la galería o se sacan en el momento (hasta 5), y para quitar una hay que tocar la × y después «¿Quitar?». La foto quitada de la ficha sigue en Drive, en la carpeta de archivos. Si hace falta volver atrás, en la planilla está «Archivo › Historial de versiones».</li>
     <li><b>Anexo de un manual (A4 vertical, 23-12-2026):</b> para sumar los planos a un manual (por ejemplo, las rutas de residuos al MAN-RES-001), abrí el archivo de planta baja, tocá «Croquis» y «Preparar como anexo de manual». Queda la hoja A4 vertical, con las referencias debajo del plano, sin teléfonos de emergencia, y con la otra planta en la segunda hoja. Completá la página donde empieza y el total de páginas del manual, mirá la vista previa y descargá el PDF: salen las dos plantas en un solo archivo, con la numeración seguida. En residuos, las corrientes salen unificadas en un solo recorrido, con una franja de color por corriente (rojo Y1, amarillo Y3, verde reciclables, negro comunes), y la tabla dice a qué depósito final va cada una; si preferís una línea por corriente, destildá «Unificar las corrientes en un solo recorrido». Si la herramienta no encuentra la otra planta, elegila en «Más opciones» › «Juntar en la misma hoja con otro archivo».</li>
     <li><b>Imprimir todo el plano cuando hay un área marcada:</b> en «Encuadre» elegí «Plano completo», o tocá «Quitar el área marcada (imprimir todo el plano)» para borrarla del archivo.</li>
     <li><b>Logo del hospital en el encabezado:</b> los croquis del HMH llevan el logo del HMH; los del HZT y de los CAPS de Trelew, el logo del HZT,, en un recuadro blanco antes del nombre del plano.</li>
@@ -951,13 +952,36 @@ function guardar(col,id){
 }
 /* los guardados van de a uno (la planilla atiende uno por vez) y, si uno falla, se reintenta solo hasta 4 veces */
 let colaG=Promise.resolve(),pendG=0;const fallidos=new Set();
+/* no pisar datos (23-12-2026): baseG es lo último que se leyó o guardó en la planilla. Antes de guardar, si pasó más de un minuto, se lee de nuevo
+   y se combina campo por campo: queda lo que cambió la planilla y lo que cambió esta página. Las fotos agregadas en los dos lados se suman. */
+const baseG=new Map();let tBase=0,trayendo=null;const jsn=o=>o===undefined?undefined:JSON.stringify(o),esObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
+function fusion3(b,l,v){const o={};for(const k of new Set([...Object.keys(v),...Object.keys(l)])){const B=jsn(b[k]),L=jsn(l[k]),V=jsn(v[k]);let x;
+  if(L===B)x=v[k];else if(V===B||L===V)x=l[k];
+  else if(k==='mod')x=Math.max(+l[k]||0,+v[k]||0);
+  else if(k==='fotos'){const bs=b[k]||[],ls=l[k]||[],vs=v[k]||[];x=vs.filter(q=>ls.includes(q)||!bs.includes(q)).concat(ls.filter(q=>!vs.includes(q)&&!bs.includes(q)))}
+  else if(esObj(l[k])&&esObj(v[k]))x=fusion3(esObj(b[k])?b[k]:{},l[k],v[k]);
+  else x=l[k];
+  if(x!==undefined)o[k]=x}return o}
+const ponerEn=(d,o)=>{for(const k of Object.keys(d))if(!(k in o))delete d[k];Object.assign(d,o)};
+function fijarBase(d){baseG.clear();for(const col in coleccion)for(const [id,o] of Object.entries((d&&d[col])||{}))baseG.set(col+'/'+id,jsn(o));tBase=Date.now()}
+function combinar(d){let n=0,pl=false;if(baseG.size>20&&(!d||!d.marcas||!d.circuitos||Object.keys(d.marcas).length+Object.keys(d.circuitos).length<baseG.size*.3))throw new Error('La planilla respondió incompleta');
+  for(const col in coleccion){const O=coleccion[col](),src=(d&&d[col])||{},ids=new Set([...Object.keys(src),...[...baseG.keys()].filter(k=>k.startsWith(col+'/')).map(k=>k.slice(col.length+1))]);
+    for(const id of ids){const k=col+'/'+id,v=src[id],V=jsn(v),B=baseG.get(k),l=O[id];if(V===B)continue;
+      if(v&&l)ponerEn(l,jsn(l)===B?v:fusion3(B?JSON.parse(B):{},l,JSON.parse(V)));
+      else if(v&&!l){if(B===undefined)O[id]=JSON.parse(V)}
+      else if(!v&&l&&jsn(l)===B)delete O[id];
+      if(V===undefined)baseG.delete(k);else baseG.set(k,V);n++;if(col==='planos')pl=true;
+      for(let i=undo.length-1;i>=0;i--){const u=undo[i];if(u.lote?u.lote.some(x=>x.col===col&&x.id===id):u.col===col&&u.id===id)undo.splice(i,1)}}}
+  tBase=Date.now();if(n){normClases();if(pl)armarPlanos();const ae=document.activeElement,ed=ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);pintar();if(!ed){$('#det').dataset.id='';panel()}}return n}
+function traerCambios(){if(!trayendo)trayendo=llamar({accion:'cargar'}).then(j=>combinar(j.datos||{})).finally(()=>{trayendo=null});return trayendo}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&api&&db&&tBase&&Date.now()-tBase>60000)traerCambios().then(n=>{if(n)estado('Actualizado: se sumaron cambios de la planilla')}).catch(()=>{})});
 const esperar=ms=>new Promise(r=>setTimeout(r,ms));
 async function escribir(col,id){
   const k=col+'/'+id;
   if(enCurso[k]){enCurso[k].otra=true;return}
   enCurso[k]={};pendG++;
   const tarea=colaG.then(async()=>{let ok=false,err=null;
-    for(let i=0;i<4&&!ok;i++){try{const o=coleccion[col]()[id];if(o)await db.doc(k).set(JSON.parse(JSON.stringify(o)));else await db.doc(k).delete();ok=true}catch(e){err=e;if(e&&(e.code==='invalid_argument'||e.code==='quota_exceeded'))break;estado('Reintentando guardar…');await esperar([2000,5000,10000][i]||10000)}}
+    for(let i=0;i<4&&!ok;i++){try{if(api&&tBase&&Date.now()-tBase>60000)await traerCambios();const o=coleccion[col]()[id],J=jsn(o);if(o){await db.doc(k).set(JSON.parse(J));baseG.set(k,J)}else{await db.doc(k).delete();baseG.delete(k)}ok=true}catch(e){err=e;if(e&&(e.code==='invalid_argument'||e.code==='quota_exceeded'))break;estado('Reintentando guardar…');await esperar([2000,5000,10000][i]||10000)}}
     pendG--;
     if(ok){fallidos.delete(k);if(!pendG)estado(fallidos.size?'Faltan '+fallidos.size+' cambios por guardar':'Guardado');if(fallidos.size&&!pendG){const ks=[...fallidos];fallidos.clear();ks.forEach(x=>{const [c,i2]=x.split('/');escribir(c,i2)})}}
     else{fallidos.add(k);estado(err&&err.code==='quota_exceeded'?'Base llena':'No se pudo guardar ('+fallidos.size+'): se reintenta solo',true);if(err&&err.code==='invalid_argument'){aviso('No tenés permiso para guardar cambios en esta página.')}
@@ -1933,7 +1957,7 @@ function detalle0(){
     <p class="nota">Es el número que se ve adentro del círculo, en el plano y en el croquis, para ubicar el punto en las referencias.${esDep(m)?' No tiene que ver con el código del depósito ('+esc(depCod(m))+').':''} Se pone solo; cambialo solo si querés otro orden.</p>
     ${esDep(m)?'':`<div class="campo">Ruta a la que pertenece (opcional)<select id="mC"><option value="">Ninguna</option>${circsPlano().map(c=>`<option value="${esc(c.id)}" ${c.id===m.cid?'selected':''}>${esc(nomRuta(c))}</option>`).join('')}</select></div><p class="nota">Sirve para que el punto se vea junto con esa ruta cuando mirás una sola corriente (por ejemplo, un recipiente de Y3 en la ruta de Y3). Si no sabés, dejalo en «Ninguna».</p>`}
     <div class="campo">Observaciones<textarea id="mO">${esc(m.obs||'')}</textarea></div>
-    <div class="campo">Fotos (hasta 5)<div class="fila" id="mFotos" style="flex-wrap:wrap;gap:6px">${(m.fotos||[]).map((f,i)=>`<span style="position:relative"><img src="${esc(f)}" style="width:64px;height:64px;object-fit:cover;border-radius:6px"><button data-fq="${i}" title="Quitar foto" style="position:absolute;top:-6px;right:-6px;padding:0 5px">×</button></span>`).join('')}${(m.fotos||[]).length<5?'<label class="btn" style="cursor:pointer"><span class="ms">add_a_photo</span> Agregar<input id="mFoto" type="file" accept="image/*" capture="environment" hidden></label>':''}</div></div>
+    <div class="campo">Fotos (hasta 5)<div class="fila" id="mFotos" style="flex-wrap:wrap;gap:6px">${(m.fotos||[]).map((f,i)=>`<span style="position:relative"><img src="${esc(f)}" style="width:64px;height:64px;object-fit:cover;border-radius:6px"><button data-fq="${i}" title="Quitar foto" style="position:absolute;top:-6px;right:-6px;padding:0 5px">×</button></span>`).join('')}${(m.fotos||[]).length<5?'<label class="btn" style="cursor:pointer"><span class="ms">add_a_photo</span> Agregar<input id="mFoto" type="file" accept="image/*" multiple hidden></label>':''}</div></div>
     ${mtipo(m.tipo).f==='txt'?`<div class="fila"><button id="mApunta"><span class="ms">north_east</span>${m.apunta?'Cambiar la flecha':'Flecha hacia un lugar'}</button>${m.apunta?'<button id="mApuntaX"><span class="ms">close</span>Sin flecha</button>':''}</div><p class="nota">La flecha va del texto al lugar que tocás (por ejemplo, la puerta), para que el texto no tape la salida.</p>`:''}<div class="fila">${mtipo(m.tipo).f==='ico'?'':`<button id="mDupP" title="Poner una copia al lado, con el número siguiente"><span class="ms">content_copy</span>Duplicar</button>`}${ajustable(m)?`<button id="mPared" class="${S.ajC?'':'pri'}" title="Activa «Ubicar en la pared»: arrastrá el puntito rojo hasta la pared y el ícono hasta donde querés que se vea"><span class="ms">push_pin</span>${S.ajC?'Ubicando en la pared (activo)':'Ubicar en la pared'}</button>`:''}${m.ix!=null?'<button id="mJunta" title="El ícono vuelve a dibujarse sobre su lugar real"><span class="ms">join_inner</span>Volver el ícono a su punto</button>':''}<button id="mDel" class="peligro"><span class="ms">delete</span>${mtipo(m.tipo).f==='ico'?'Eliminar ícono':'Eliminar punto'}</button></div>`;
     const ed=(id,campo)=>$(id).addEventListener('input',e=>editarMarc(m.id,{[campo]:e.target.value}));
     if(!esDep(m))ed('#mN','nombre');ed('#mO','obs');if($('#mC'))ed('#mC','cid');ed('#mNum','n');
@@ -1954,8 +1978,14 @@ function detalle0(){
       const otros=()=>Object.values(S.marc).filter(x=>x.pid===m.pid&&(x.cap||'')===(m.cap||'')&&mtipo(x.tipo).f==='txt'&&x.id!==m.id);
       $('#mIgual').onclick=()=>{const t=+m.tam||14,ls=otros();ls.forEach(x=>editarMarc(x.id,{tam:t},true));pintar();aviso('Listo: '+(ls.length+1)+' textos con letra '+t+'.')};
       $('#mIgualR').onclick=()=>{const r=+m.rot||0,ls=otros();ls.forEach(x=>editarMarc(x.id,{rot:r},true));pintar();aviso('Listo: '+(ls.length+1)+' textos con giro '+r+'°.')}}
-    const mf=$('#mFoto');if(mf)mf.onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!assets&&!local){aviso('No se pueden subir fotos en esta vista.');return}try{let url;if(assets){const r=await assets.upload(f);url=r.url||('/_blob/'+r.id)}else{url=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(f)})}editarMarc(m.id,{fotos:[...(m.fotos||[]),url].slice(0,5)});$('#det').dataset.id='';detalle()}catch(x){aviso('No se pudo subir la foto.')}};
-    $('#mFotos').querySelectorAll('[data-fq]').forEach(b=>b.onclick=()=>{const fs=[...(m.fotos||[])];fs.splice(+b.dataset.fq,1);editarMarc(m.id,{fotos:fs});$('#det').dataset.id='';detalle()});
+    const mf=$('#mFoto');if(mf)mf.onchange=async e=>{const fsel=[...e.target.files];if(!fsel.length)return;if(!assets&&!local){aviso('No se pueden subir fotos en esta vista.');return}
+      const idM=m.id,cuantas=()=>((S.marc[idM]||{}).fotos||[]).length,lista=fsel.slice(0,Math.max(0,5-cuantas()));let bien=0;pendG++;
+      const achicar=async f=>{try{const bm=await createImageBitmap(f,{imageOrientation:'from-image'}),q=Math.min(1,1600/Math.max(bm.width,bm.height));if(q===1&&f.size<900000)return f;const cv=document.createElement('canvas');cv.width=Math.round(bm.width*q);cv.height=Math.round(bm.height*q);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);const b=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.85));return b?new File([b],String(f.name||'foto').replace(/\.[^.]*$/,'')+'.jpg',{type:'image/jpeg'}):f}catch(x){return f}};
+      for(const f0 of lista){estado('Subiendo foto '+(bien+1)+' de '+lista.length+'…');const f=await achicar(f0);let url='';for(let i=0;i<3&&!url;i++){try{if(assets){const r=await assets.upload(f);url=r.url||('/_blob/'+r.id)}else url=await new Promise((ok,mal)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=mal;fr.readAsDataURL(f)})}catch(x){await esperar(1500*(i+1))}}
+        if(url&&S.marc[idM]){editarMarc(idM,{fotos:[...(S.marc[idM].fotos||[]),url]});bien++}}
+      pendG--;$('#det').dataset.id='';detalle();
+      if(bien===fsel.length)aviso(bien===1?'Foto cargada en la ficha.':bien+' fotos cargadas en la ficha.');else{const t='Se cargaron '+bien+' de '+fsel.length+' fotos'+(fsel.length>lista.length?' (el máximo es 5 por ficha).':'. Volvé a intentar con las que faltan.');estado(t,true);aviso(t)}};
+    $('#mFotos').querySelectorAll('[data-fq]').forEach(b=>b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='¿Quitar?';b.style.background='#C62828';b.style.color='#fff';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='×';b.style.background='';b.style.color=''}},4000);return}const cual=(m.fotos||[])[+b.dataset.fq],fs=((S.marc[m.id]||m).fotos||[]).filter(x=>x!==cual);editarMarc(m.id,{fotos:fs});$('#det').dataset.id='';detalle()});
     $('#mT').addEventListener('change',e=>{const nt=mtipo(e.target.value);editarMarc(m.id,{tipo:e.target.value,...(nt.med&&!m.ancho?{ancho:nt.med}:{})},true)});
     if(mtipo(m.tipo).f==='ico')enlazarIco(m);
     {const dp=$('#mDupP');if(dp)dp.onclick=()=>dupMarc(m.id)}
@@ -3580,7 +3610,7 @@ const dlLocal={save:async({filename,data})=>{const u=URL.createObjectURL(data);c
 async function actualizarDesdePlanilla(){
   if(!(api&&api.url&&db)){aviso('Esta copia no está conectada a la planilla: no hay nada que actualizar.');return}
   if(Object.keys(tiempos).length||Object.keys(enCurso).length||pendG||fallidos.size){aviso('Hay cambios guardándose: esperá unos segundos y volvé a tocar «Actualizar».');return}
-  try{estado('Actualizando desde la planilla…');const j=await llamar({accion:'cargar'});const d=j.datos||{};
+  try{estado('Actualizando desde la planilla…');const j=await llamar({accion:'cargar'});const d=j.datos||{};if(!d.marcas||!Object.keys(d.marcas).length&&Object.keys(S.marc).length)throw new Error('la planilla respondió incompleta; no se cambió nada');fijarBase(d);undo.length=0;
     for(const [col,src] of [['plDb',d.planos],['circ',d.circuitos],['marc',d.marcas],['capas',d.capas],['aj',d.ajustes]]){const o=S[col];for(const k of Object.keys(o))delete o[k];Object.assign(o,src||{})}normClases();
     const sel=S.pid,cap=S.cap;armarPlanos();llenarPlanos();if(S.pl[sel]){S.pid=sel;S.cap=S.capas[cap]?cap:''}
     if(P()&&typeof cargarLocs==='function')await cargarLocs(P()).catch(()=>{});
@@ -3592,7 +3622,7 @@ $('#bActu').onclick=actualizarDesdePlanilla;
 armarPlanos();llenarPlanos();pintar();panel();
 (async()=>{
   dl=dlLocal;
-  if(api&&api.url){try{estado('Conectando con la planilla…');const j=await llamar({accion:'cargar'});const d=j.datos||{};Object.assign(S.plDb,d.planos||{});Object.assign(S.circ,d.circuitos||{});Object.assign(S.marc,d.marcas||{});normClases();Object.assign(S.capas,d.capas||{});Object.assign(S.aj,d.ajustes||{});
+  if(api&&api.url){try{estado('Conectando con la planilla…');const j=await llamar({accion:'cargar'});const d=j.datos||{};fijarBase(d);Object.assign(S.plDb,d.planos||{});Object.assign(S.circ,d.circuitos||{});Object.assign(S.marc,d.marcas||{});normClases();Object.assign(S.capas,d.capas||{});Object.assign(S.aj,d.ajustes||{});
       db=apiDb();assets=apiAssets;listo=true;armarPlanos();llenarPlanos();elegirInicial();pintar();panel();estado('Conectado a la planilla');return}
     catch(e){estado('Sin conexión con la planilla: '+(e&&e.message||e),true);aviso('No se pudo conectar con la planilla. Revisá «Conexión».');return}}
   const cl=window.claude;
