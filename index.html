@@ -557,6 +557,7 @@ dialog p,dialog li{font-size:14px}
     <li><b>Plano más grande en la hoja:</b> el croquis usa solo la parte dibujada del plano (sin márgenes blancos) y deja menos espacio para los nombres de las calles. Si el edificio es más alto que ancho, tildá «Girar el plano 90°»: el edificio sale bastante más grande. La opción queda guardada en el archivo y gira también la vista en pantalla; el norte y las calles giran junto con el plano.</li>
     <li><b>Ocultar una parte al imprimir:</b> en el croquis, «Ocultar una parte al imprimir» y tocá de 4 a 8 esquinas alrededor de lo que no tiene que salir (por ejemplo, el depósito de residuos o los tanques en el plano de evacuación). Sale en blanco, con sus puntos, solo en el croquis de ese archivo; en pantalla y en los demás archivos sigue igual. «Mostrar lo oculto» lo vuelve a mostrar.</li>
     <li><b>Teléfonos que no van en los planos:</b> «Comisaría de la Mujer» y «Violencia por motivos de género» no salen en ningún croquis, aunque estén escritos en la lista.</li>
+    <li><b>Protección de los datos (24-12-2026):</b> antes del primer cambio de cada día, la planilla se copia entera en la carpeta «RESPALDOS» de Drive. Cada cambio queda anotado en la pestaña «registro» de la planilla (fecha, quién, qué renglón, qué decía y qué dice). Si mientras tenés la página abierta la planilla cambió (por ejemplo, un arreglo hecho por Claude), al guardar se combinan campo por campo y no se pisa nada; un borrado no se hace si el renglón cambió después. Para volver un renglón atrás: en Apps Script, función «restaurarUltimo». Cuando un plano se rehízo con otro código, el plano nuevo toma solo el norte del anterior (oculto), y «Pendientes» avisa si el anterior tenía ubicación, calles o nombres que el nuevo no tiene.</li>
     <li><b>Pisos de arriba y terraza:</b> el plano de evacuación de la planta alta, la terraza y los pisos dice «Bajá por las escaleras hasta la planta baja y seguí la línea verde hasta la salida», y el punto de reunión se toma del plano de la planta baja del mismo establecimiento.</li>
     <li><b>Capas de información (paso 3):</b> sirve para ver otros archivos encima del que tenés abierto. Están agrupados por tema, con «Tildar todas» y «Ninguna», y cada uno tiene <span class="ms" style="font-size:16px;vertical-align:-3px">open_in_new</span> para abrirlo y trabajar en él. Si estás en el plano base, la lista muestra los archivos para abrir uno.</li>
     <li><b>Texto con flecha:</b> un texto del plano (por ejemplo, «INGRESO PRINCIPAL») puede tener una flecha hacia un lugar: tocá el texto › «Flecha hacia un lugar» y después el lugar (la puerta). Así el texto puede ir un poco más lejos, sin tapar la salida, y se entiende cuál es. Sale en el croquis.</li>
@@ -991,7 +992,7 @@ async function escribir(col,id){
   if(enCurso[k]){enCurso[k].otra=true;return}
   enCurso[k]={};pendG++;
   const tarea=colaG.then(async()=>{let ok=false,err=null;
-    for(let i=0;i<4&&!ok;i++){try{if(api&&tBase&&Date.now()-tBase>60000)await traerCambios();const o=coleccion[col]()[id],J=jsn(o);if(o){await db.doc(k).set(JSON.parse(J));baseG.set(k,J)}else{await db.doc(k).delete();baseG.delete(k)}ok=true}catch(e){err=e;if(e&&(e.code==='invalid_argument'||e.code==='quota_exceeded'))break;estado('Reintentando guardar…');await esperar([2000,5000,10000][i]||10000)}}
+    for(let i=0;i<4&&!ok;i++){try{if(api&&tBase&&Date.now()-tBase>60000)await traerCambios();const o=coleccion[col]()[id],J=jsn(o),B0=baseG.get(k);if(o){const r=await db.doc(k).set(JSON.parse(J),B0);const F=r&&r.doc?jsn(r.doc):J;if(F!==J){const l=coleccion[col]()[id];if(l&&jsn(l)===J){ponerEn(l,JSON.parse(F));if(col==='planos')armarPlanos();pintar()}}baseG.set(k,F)}else{const r=await db.doc(k).delete(B0);if(r&&r.doc){coleccion[col]()[id]=r.doc;baseG.set(k,jsn(r.doc));pintar();aviso('No se borró: alguien lo había cambiado en la planilla. Quedó como estaba.')}else baseG.delete(k)}ok=true}catch(e){err=e;if(e&&(e.code==='invalid_argument'||e.code==='quota_exceeded'))break;estado('Reintentando guardar…');await esperar([2000,5000,10000][i]||10000)}}
     pendG--;
     if(ok){fallidos.delete(k);if(!pendG)estado(fallidos.size?'Faltan '+fallidos.size+' cambios por guardar':'Guardado');if(fallidos.size&&!pendG){const ks=[...fallidos];fallidos.clear();ks.forEach(x=>{const [c,i2]=x.split('/');escribir(c,i2)})}}
     else{fallidos.add(k);estado(err&&err.code==='quota_exceeded'?'Base llena':'No se pudo guardar ('+fallidos.size+'): se reintenta solo',true);if(err&&err.code==='invalid_argument'){aviso('No tenés permiso para guardar cambios en esta página.')}
@@ -1112,7 +1113,13 @@ function geoHermana(p){if(!p||geoPropio(p))return null;const ck=p.id+'|'+Object.
     const rot=Math.atan2(T.cb,T.ca)*180/Math.PI;r={geo:{...q.geo,a:inv(q.geo.a),b:inv(q.geo.b)},norte:norteDe(q)!=null?((Math.round(norteDe(q)-rot)%360)+360)%360:null,de:q,como:T.como};break}
   _geoC[p.id]={ck,r};return r}
 const geoDe=p=>geoPropio(p)||((geoHermana(p)||{}).geo)||null;
-const norteDe=p=>p&&p.norte!=null&&p.norte!==''&&!isNaN(+p.norte)?((Math.round(+p.norte)%360)+360)%360:(p?((geoHermana(p)||{}).norte??null):null);
+/* planos anteriores (24-12-2026): cuando un plano se rehízo con otro código, el viejo quedó oculto con lo que Belén le había cargado (norte, ubicación, calles, nombres).
+   anterioresDe(p) da los planos ocultos del mismo establecimiento y la misma planta que tienen datos guardados en la planilla. El norte se toma solo (no depende del dibujo);
+   la ubicación, las calles y los nombres dependen del dibujo, así que no se pasan solos: salen en «Pendientes» para revisarlos. */
+const _normPl=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+function anterioresDe(p){if(!p||p.oculto)return [];return Object.values(S.pl).filter(o=>o.oculto&&o.id!==p.id&&o.est===p.est&&_normPl(o.planta)===_normPl(p.planta)&&S.plDb[o.id])}
+function norteAnterior(p){for(const o of anterioresDe(p))if(o.norte!=null&&o.norte!==''&&!isNaN(+o.norte))return {norte:((Math.round(+o.norte)%360)+360)%360,de:o};return null}
+const norteDe=p=>p&&p.norte!=null&&p.norte!==''&&!isNaN(+p.norte)?((Math.round(+p.norte)%360)+360)%360:(p?((geoHermana(p)||{}).norte??(norteAnterior(p)||{}).norte??null):null);
 const rotP=(q,g,p)=>{if(!g)return q;const a=g*Math.PI/180,cx=p.w/2,cy=p.h/2,dx=q[0]-cx,dy=q[1]-cy;return[cx+dx*Math.cos(a)-dy*Math.sin(a),cy+dx*Math.sin(a)+dy*Math.cos(a)]};
 
 function pixDeGeo(p,lat,lon){const g=geoDe(p);if(!g)return null;const R=6371000,la0=g.A[0]*Math.PI/180;
@@ -1825,6 +1832,9 @@ const TEMA_COL={evac:'#2E7D32',inc:'#D32F2F',res:'#F9A825',rsg:'#6A1B9A',circ:'#
 function pendientes(){const p=P(),k=C();if(!p||!k)return [];const L=[],t=(temaK(k)||{}).id,nm=n=>String(n).replace('.',',');
   if(!geoDe(p))L.push({t:'El plano no está ubicado en Google Maps (calles y coordenadas): «1. Plano base» › «Ubicar en Google Maps».'});
   if(norteDe(p)==null)L.push({t:'Falta el norte del plano.'});
+  {const na=(p.norte==null||p.norte==='')&&!(geoHermana(p)||{}).norte?norteAnterior(p):null;if(na)L.push({t:'El norte ('+na.norte+'°) se tomó del plano anterior «'+(na.de.nombre||na.de.id)+'», que quedó oculto. Si está bien, no hace falta hacer nada.'});
+   for(const o of anterioresDe(p)){const f=[];if(o.geo&&!geoPropio(p))f.push('la ubicación en Google Maps');if((o.calles||[]).length&&!(p.calles||[]).length)f.push('las calles');if(o.nombres&&Object.keys(o.nombres).length&&!(p.nombres&&Object.keys(p.nombres).length))f.push('nombres de locales');
+     if(f.length)L.push({t:'El plano anterior «'+(o.nombre||o.id)+'» (oculto) tiene '+f.join(', ')+' que este plano no tiene. No se pasan solos porque el dibujo cambió: revisalos y cargalos de nuevo en este plano.'})}}
   const csK=Object.values(S.circ).filter(c=>c.cap===k.id&&c.pid===p.id),msK=Object.values(S.marc).filter(m=>m.cap===k.id&&m.pid===p.id);
   if(!csK.length&&!msK.length)L.push({t:'El archivo está vacío: empezá por los puntos (5) y las rutas (6).'});
   if(t==='evac'){const cl=evClase(k);
@@ -3621,7 +3631,7 @@ function dlgConex(){
     try{await llamar({accion:'ping'});localStorage.setItem('planos-hys-api',JSON.stringify(api));d.querySelector('#cxM').textContent='Conexión correcta. Recargando…';setTimeout(()=>location.reload(),800)}
     catch(e){api=prev;d.querySelector('#cxM').textContent='No se pudo conectar: '+(e&&e.message||e)}}}
 $('#bConex').onclick=dlgConex;
-function apiDb(){return{doc:k=>{const [col,id]=k.split('/');return{set:o=>llamar({accion:'guardar',col,id,doc:o},true),delete:()=>llamar({accion:'guardar',col,id,doc:null},true)}}}}
+function apiDb(){return{doc:k=>{const [col,id]=k.split('/');return{set:(o,base)=>llamar({accion:'guardar',col,id,doc:o,base:base===undefined?null:base,origen:'página'},true),delete:base=>llamar({accion:'guardar',col,id,doc:null,base:base===undefined?null:base,origen:'página'},true)}}}}
 const apiAssets={upload:async f=>{const b64=await new Promise((ok,mal)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=mal;fr.readAsDataURL(f)});const j=await llamar({accion:'subir',nombre:f.name||'archivo',tipo:f.type,base64:b64},true);return{url:j.nombre}}};
 const dlLocal={save:async({filename,data})=>{const u=URL.createObjectURL(data);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}};
 /* ---------- actualizar desde la planilla sin recargar ---------- */
