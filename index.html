@@ -3653,12 +3653,13 @@ $('#bActu').onclick=actualizarDesdePlanilla;
 /* …/planos-hys/#archivo=ID abre ese archivo de trabajo (así enlaza el portal) */
 function abrirDelEnlace(){const id=(/[#&]archivo=([\w-]+)/.exec(location.hash)||[])[1],k=id&&S.capas[id];if(!k||!S.pl[k.pid])return false;abrirPlano(k.pid);S.cap=k.id;return true}
 window.addEventListener('hashchange',()=>{if(listo&&abrirDelEnlace()){$('#det').dataset.id='';pintar();panel()}});
-/* Lo usa el portal (mismo sitio): estado() dice si ya se leyó la planilla; dibujar(id,anexo) devuelve las hojas del croquis en A4 vertical, tal como está hoy */
+/* Lo usa el portal (mismo sitio): estado() dice si ya se leyó la planilla; dibujar(id,anexo) devuelve las hojas del croquis en A4 vertical, tal como está hoy
+   (el mapa de riesgos lleva las referencias en una segunda hoja: son muchas y debajo del plano no se leen) */
 window.planosLegajo={
   estado:()=>!(api&&api.url)?'sin conexión':listo?'listo':/^Sin conexión/.test($('#estado').textContent)?'error':'leyendo',
   dibujar:async(id,anexo)=>{if(!SOLO_DIBUJO)throw new Error('Solo para el portal');const k=S.capas[id],p=k&&S.pl[k.pid];if(!p)throw new Error('No está ese plano');
     await cargarLocs(p);S.pid=p.id;S.cap=k.id;S.verSec=null;CQLOCK=true;
-    try{prepCroquis();$('#qHoja').value='a4v';$('#qRef2').checked=false;$('#qJunto').value='';$('#qCod').value='';$('#qAnx').value=anexo||'';$('#qPg').value='';$('#qPgT').value='';$('#qObs').value='';
+    try{prepCroquis();$('#qHoja').value='a4v';$('#qRef2').checked=(temaK(k)||{}).id==='rsg';$('#qJunto').value='';$('#qCod').value='';$('#qAnx').value=anexo||'';$('#qPg').value='';$('#qPgT').value='';$('#qObs').value='';
       const r=await armarCroquis();return[r.c,r.c2].filter(Boolean)}finally{CQLOCK=false}}
 };
 /* ---------- arranque ---------- */
