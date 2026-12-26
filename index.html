@@ -2960,7 +2960,7 @@ async function armarCroquis(){
   if(!esEvQ&&!esBase&&(mAq||(kq&&(temaK(kq)||{}).id==='evac'))&&!lim(26)){const ob=obsEscape(kq);titulo('Observaciones de medios de escape');if(ob.length)ob.forEach(o=>{if(!lim(16))linea('• '+o,600,2.8,'#B71C1C')});else linea('Las salidas cumplen con los anchos cargados.',400,2.8,'#1B5E20');if(!lim(14))linea('Base: Dto. 351/79, Anexo VII (medios de escape): unidad de ancho de salida 0,55 m (0,45 m desde la tercera en edificios nuevos); n = N/100; mínimo 2 unidades.',400,2.4,'#5b6770')}
   const obs=$('#qObs').value.trim();if(obs&&!lim(24)){titulo('Observaciones');linea(obs,400,2.9)}
   };
-  const conLocs=ref2&&$('#qRot').value!=='nada';
+  const conLocs=ref2&&$('#qRot').value!=='nada'&&!SOLO_DIBUJO;
   /* A4 vertical, tema residuos: en lugar de listar ruta por ruta, dos tablas a todo el ancho (corrientes y ficha de cada depósito) */
   const tablaResV=esResV,tabRes=(y0,yMax,s0)=>{let y=y0,s=s0;const tw=W-2*m,pad=1.1,alt=()=>s*1.28;
     const partir=(t,an,w)=>{g.font=F(w||400,s);const o=[];let l='';for(const pa of String(t).split(' ')){const n=l?l+' '+pa:pa;if(g.measureText(n).width>u(an-2*pad)&&l){o.push(l);l=pa}else l=n}o.push(l);return o};
@@ -3653,13 +3653,13 @@ $('#bActu').onclick=actualizarDesdePlanilla;
 /* …/planos-hys/#archivo=ID abre ese archivo de trabajo (así enlaza el portal) */
 function abrirDelEnlace(){const id=(/[#&]archivo=([\w-]+)/.exec(location.hash)||[])[1],k=id&&S.capas[id];if(!k||!S.pl[k.pid])return false;abrirPlano(k.pid);S.cap=k.id;return true}
 window.addEventListener('hashchange',()=>{if(listo&&abrirDelEnlace()){$('#det').dataset.id='';pintar();panel()}});
-/* Lo usa el portal (mismo sitio): estado() dice si ya se leyó la planilla; dibujar(id,anexo) devuelve las hojas del croquis en A4 vertical, tal como está hoy
-   (el mapa de riesgos lleva las referencias en una segunda hoja: son muchas y debajo del plano no se leen) */
+/* Lo usa el portal (mismo sitio): estado() dice si ya se leyó la planilla; dibujar(id,anexo,titulo) devuelve las hojas del croquis en A4 vertical, tal como está hoy
+   (el mapa de riesgos y los planos con más de 150 puntos llevan las referencias en una segunda hoja: debajo del plano no se leen) */
 window.planosLegajo={
   estado:()=>!(api&&api.url)?'sin conexión':listo?'listo':/^Sin conexión/.test($('#estado').textContent)?'error':'leyendo',
-  dibujar:async(id,anexo)=>{if(!SOLO_DIBUJO)throw new Error('Solo para el portal');const k=S.capas[id],p=k&&S.pl[k.pid];if(!p)throw new Error('No está ese plano');
+  dibujar:async(id,anexo,titulo)=>{if(!SOLO_DIBUJO)throw new Error('Solo para el portal');const k=S.capas[id],p=k&&S.pl[k.pid];if(!p)throw new Error('No está ese plano');
     await cargarLocs(p);S.pid=p.id;S.cap=k.id;S.verSec=null;CQLOCK=true;
-    try{prepCroquis();$('#qHoja').value='a4v';$('#qRef2').checked=(temaK(k)||{}).id==='rsg';$('#qJunto').value='';$('#qCod').value='';$('#qAnx').value=anexo||'';$('#qPg').value='';$('#qPgT').value='';$('#qObs').value='';
+    try{prepCroquis();$('#qHoja').value='a4v';$('#qRef2').checked=(temaK(k)||{}).id==='rsg'||marcsPlano().filter(q=>q.cap===k.id).length>150;if(titulo)$('#qTitulo').value=titulo;$('#qJunto').value='';$('#qCod').value='';$('#qAnx').value=anexo||'';$('#qPg').value='';$('#qPgT').value='';$('#qObs').value='';
       const r=await armarCroquis();return[r.c,r.c2].filter(Boolean)}finally{CQLOCK=false}}
 };
 /* ---------- arranque ---------- */
