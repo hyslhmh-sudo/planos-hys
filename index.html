@@ -954,7 +954,10 @@ let tAv;const aviso=t=>{const a=$('#aviso');a.textContent=t;a.style.display='blo
 /* ---------- datos ---------- */
 const coleccion={planos:()=>S.plDb,circuitos:()=>S.circ,marcas:()=>S.marc,capas:()=>S.capas,ajustes:()=>S.aj};
 const tiempos={},enCurso={};
+/* «Armar legajo» del Portal HyS abre esta página oculta (?legajo) solo para dibujar: en ese modo no se guarda nada */
+const SOLO_DIBUJO=/[?&]legajo\b/.test(location.search);
 function guardar(col,id){
+  if(SOLO_DIBUJO)return;
   if(local){guardarLocal();return}
   if(!db)return;
   estado('Guardando…');
@@ -3646,12 +3649,24 @@ async function actualizarDesdePlanilla(){
     $('#det').dataset.id='';pintar();panel();estado('Actualizado: plano base y archivos al día');aviso('Listo: se leyeron de nuevo el plano base (nombres, goma, paredes) y todos los archivos.')}
   catch(e){estado('No se pudo actualizar',true);aviso('No se pudo actualizar: '+(e&&e.message||e))}}
 $('#bActu').onclick=actualizarDesdePlanilla;
+/* ---------- Portal HyS: enlace directo a un archivo y dibujo para el legajo técnico (26-12-2026) ---------- */
+/* …/planos-hys/#archivo=ID abre ese archivo de trabajo (así enlaza el portal) */
+function abrirDelEnlace(){const id=(/[#&]archivo=([\w-]+)/.exec(location.hash)||[])[1],k=id&&S.capas[id];if(!k||!S.pl[k.pid])return false;abrirPlano(k.pid);S.cap=k.id;return true}
+window.addEventListener('hashchange',()=>{if(listo&&abrirDelEnlace()){$('#det').dataset.id='';pintar();panel()}});
+/* Lo usa el portal (mismo sitio): estado() dice si ya se leyó la planilla; dibujar(id,anexo) devuelve las hojas del croquis en A4 vertical, tal como está hoy */
+window.planosLegajo={
+  estado:()=>!(api&&api.url)?'sin conexión':listo?'listo':/^Sin conexión/.test($('#estado').textContent)?'error':'leyendo',
+  dibujar:async(id,anexo)=>{if(!SOLO_DIBUJO)throw new Error('Solo para el portal');const k=S.capas[id],p=k&&S.pl[k.pid];if(!p)throw new Error('No está ese plano');
+    await cargarLocs(p);S.pid=p.id;S.cap=k.id;S.verSec=null;CQLOCK=true;
+    try{prepCroquis();$('#qHoja').value='a4v';$('#qRef2').checked=false;$('#qJunto').value='';$('#qCod').value='';$('#qAnx').value=anexo||'';$('#qPg').value='';$('#qPgT').value='';$('#qObs').value='';
+      const r=await armarCroquis();return[r.c,r.c2].filter(Boolean)}finally{CQLOCK=false}}
+};
 /* ---------- arranque ---------- */
 armarPlanos();llenarPlanos();pintar();panel();
 (async()=>{
   dl=dlLocal;
   if(api&&api.url){try{estado('Conectando con la planilla…');const j=await llamar({accion:'cargar'});const d=j.datos||{};fijarBase(d);Object.assign(S.plDb,d.planos||{});Object.assign(S.circ,d.circuitos||{});Object.assign(S.marc,d.marcas||{});normClases();Object.assign(S.capas,d.capas||{});Object.assign(S.aj,d.ajustes||{});
-      db=apiDb();assets=apiAssets;listo=true;armarPlanos();llenarPlanos();elegirInicial();pintar();panel();estado('Conectado a la planilla');return}
+      db=apiDb();assets=apiAssets;listo=true;armarPlanos();llenarPlanos();if(!abrirDelEnlace())elegirInicial();pintar();panel();estado('Conectado a la planilla');return}
     catch(e){estado('Sin conexión con la planilla: '+(e&&e.message||e),true);aviso('No se pudo conectar con la planilla. Revisá «Conexión».');return}}
   const cl=window.claude;
   if(!cl||!cl.use){dlgConex();local=true;cargarLocal();armarPlanos();llenarPlanos();elegirInicial();estado('Modo local: se guarda en este navegador');return}
