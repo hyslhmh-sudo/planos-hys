@@ -2992,7 +2992,7 @@ async function armarCroquis(){
   };
   await pie();
   let c2=null,pv=null;
-  if(ref2){c2=document.createElement('canvas');c2.width=c.width;c2.height=c.height;const g1=g;g=c2.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c2.width,c2.height);hdr(' · Referencias (hoja 2)');colW=vert?(W-2*m-6)/2:(W-2*m-18)/4;cx=m;xCol=m;cy=my;yTop=my;multi=true;await columna();await pie();g=g1;
+  if(ref2){c2=document.createElement('canvas');c2.width=c.width;c2.height=c.height;const g1=g;g=c2.getContext('2d');colW=vert?(W-2*m-6)/2:(W-2*m-18)/4;multi=true;/* si no entran, se achica la letra hasta que entren (antes se cortaban las últimas) */for(let i=0;i<16;i++){desb=false;g.fillStyle='#fff';g.fillRect(0,0,c2.width,c2.height);hdr(' · Referencias (hoja 2)');cx=m;xCol=m;cy=my;yTop=my;await columna();if(!desb)break;zq-=.05}await pie();g=g1;
     pv=document.createElement('canvas');const gap=Math.round(u(6));pv.width=c.width;pv.height=c.height*2+gap;const gp=pv.getContext('2d');gp.fillStyle='#8A949C';gp.fillRect(0,0,pv.width,pv.height);gp.drawImage(c,0,0);gp.drawImage(c2,0,c.height+gap)}
   return{c,c2,pv,W,H};
 }
