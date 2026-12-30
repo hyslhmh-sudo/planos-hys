@@ -345,7 +345,7 @@ dialog p,dialog li{font-size:14px}
     <div class="campo">Qué dice cada rótulo<div class="fila" style="gap:10px;flex-wrap:wrap"><label><input type="checkbox" id="qRC" checked> Código</label><label><input type="checkbox" id="qRN" checked> Nombre</label><label><input type="checkbox" id="qRM"> m²</label></div></div>
     <div class="campo">Tamaño de los rótulos de locales<select id="qRotT"><option value="1">Normal</option><option value="1.6">Grande</option><option value="2.2">Muy grande (para relevar en papel)</option></select></div>
   </div>
-  <div class="fila" style="gap:14px;margin-bottom:6px;font-size:13px"><label><input type="checkbox" id="qCalles" checked> Nombres de las calles</label><label><input type="checkbox" id="qNorte" checked> Norte</label><label><input type="checkbox" id="qRef2"> Referencias en una segunda hoja</label><label><input type="checkbox" id="qTelSi" checked> Teléfonos de emergencia en este croquis</label><label id="qAnxDetL" hidden><input type="checkbox" id="qAnxDet" checked> Anexo con el detalle de cada elemento (tipo, código, lazo, sector y local)</label></div>
+  <div class="fila" style="gap:14px;margin-bottom:6px;font-size:13px"><label><input type="checkbox" id="qCalles" checked> Nombres de las calles</label><label><input type="checkbox" id="qNorte" checked> Norte</label><label><input type="checkbox" id="qRef2"> Referencias en una segunda hoja</label><label><input type="checkbox" id="qTelSi" checked> Teléfonos de emergencia en este croquis</label><label id="qAnxDetL" hidden><input type="checkbox" id="qAnxDet" checked> Anexo con el detalle de cada elemento (tipo, código, lazo, sector y local)</label><label id="qAnxRutL" hidden><input type="checkbox" id="qAnxRut" checked> Anexo con los largos de las rutas de evacuación</label></div>
   <p class="nota">El croquis sale girado igual que se ve en pantalla.</p>
   <p class="nota">Los locales marcados «No sale en el croquis» nunca se imprimen.</p>
   <div id="qCircBox"><div class="campo">Circuitos que salen en el croquis</div>
@@ -565,6 +565,7 @@ dialog p,dialog li{font-size:14px}
     <li><b>Referencias de los planos de evacuación:</b> «Elementos de seguridad» muestra cada elemento sin la cantidad (no dice «Extintor (24)»), y no lista ascensores ni montacargas; de los ascensores queda solo la prohibición de usarlos.</li>
     <li><b>Cotas y escala:</b> las cotas generales («… m») ya no salen en ningún plano; la escala gráfica sale en la columna de referencias, debajo de los teléfonos. El tamaño de letra de las referencias se ajusta solo para llenar la columna.</li>
     <li><b>Anexo de impresión con el detalle de los dispositivos:</b> en los archivos con elementos de incendio (detectores de todos los tipos, pulsadores, sirenas, módulos, displays, centrales, extintores, hidrantes) y en los de llaves de corte de gases medicinales, el croquis tiene la opción «Anexo con el detalle de cada dispositivo». Al descargar el PDF se agregan, después del plano, hojas con un resumen por tipo y por sector de incendio y una tabla con cada dispositivo: número, código, tipo, lazo, sector, local y observaciones. Las hojas del anexo siguen la numeración del plano: sumalas al «total de páginas».</li>
+    <li><b>Anexo con los largos de las rutas de evacuación:</b> en los archivos de Evacuación, el croquis tiene la casilla «Anexo con los largos de las rutas de evacuación». Al descargar el PDF se agregan, después del plano, una hoja con cada ruta numerada y una tabla con: ruta, desde dónde sale, hasta qué puerta o escalera llega, largo en metros, ancho mínimo del pasillo y si pasa los 40 m que toma de referencia el Dto. 351/79 (Anexo VII). Van juntas las principales y las secundarias, aunque estén en archivos distintos, si uno tiene tildado al otro en «Capas de información». Si destildás una ruta en el croquis, tampoco sale en el anexo. «Desde» muestra el local con nombre más cercano: para corregirlo, tocá la ruta y completá «Sale de». No se agrega en los carteles «Usted está aquí» ni en los planos por servicio. Sus hojas siguen la numeración del plano.</li>
     <li><b>Detección de incendio:</b> en la paleta de Incendio hay un ícono para cada dispositivo del sistema de detección: detector de humo en cielorraso (círculo con D), detector de humo en entretecho (cuadrado con D), detector multicriterio (DM), detector de gas (G), pulsador manual, sirena con estrobo, módulos ISO, FMM y FCM, display de alarma (AL) y central. Cada uno lleva su código de lazo (por ejemplo L1D040: lazo 1, detector 40). En el nombre figura el sector de incendio y el local; en «Observaciones», el tipo completo. Los archivos «Detección de incendio · Planta baja / Planta alta» se armaron con los planos de detección de la carpeta técnica del HMH.</li>
     <li>Agregá puntos de generación, acopio intermedio, depósito final, lavadero, cocina, ascensores, accesos, elementos de incendio y notas. Se numeran solos dentro de cada archivo.</li>
     <li>Para quitar un punto: tocalo y usá «Eliminar punto» (pide confirmar). «Borrar todos» quita todos los puntos del archivo abierto, también con confirmación.</li>
@@ -1899,6 +1900,7 @@ function detalle0(){
     <div class="campo">Flechas<select id="cFl"><option value="si" ${c.flechas!==false?'selected':''}>Mostrar sentido</option><option value="no" ${c.flechas===false?'selected':''}>Sin flechas</option></select></div></div>
     ${esCons(c)?'':esRes(c)?'<p class="nota" style="margin:6px 0">Rutas de residuos: las de la misma corriente se unen solas donde se juntan y siguen como una sola línea hasta el depósito; las de otra corriente van al lado. Al dibujar, los puntos se pegan a las rutas que ya están. Si quedaron torcidas o separadas, usá «Alinear rutas» en la lista de circuitos.</p>':`<div class="campo" style="background:#F4F8FA;border:1px solid var(--linea);border-radius:10px;padding:8px"><label style="display:flex;gap:6px;align-items:center;font-size:14px;color:var(--azul)"><input id="cUnir" type="checkbox" ${c.unir?'checked':''}>Unificar con las otras rutas de «${esc(tipo(c.tipo).n)}»</label><span>Donde varias rutas de este tipo pasan por el mismo pasillo se dibuja una sola línea (tronco) y las demás se le suman como ramas. Cada ruta guarda su recorrido, su largo y sus datos.</span><div class="fila" style="margin-top:6px;align-items:center"><button id="cUnirTodas" type="button"><span class="ms">merge</span>Unificar todas las de este tipo</button>${circsPlano().some(x=>x.tipo===c.tipo&&x.unir)?'<button id="cSepTodas" type="button"><span class="ms">call_split</span>Separar todas</button>':''}</div>${P().escala?`<div class="fila" style="margin-top:6px;align-items:center">Unir si están a menos de <input id="cUnirTol" inputmode="decimal" value="${String(+P().unirTol||1.2).replace('.',',')}" style="width:56px;padding:5px;border:1px solid var(--linea);border-radius:8px" aria-label="Distancia para unir en metros"> m</div>`:'<span>El plano no tiene escala: se unen las líneas que pasan muy cerca.</span>'}</div>`}
     ${esEvT(c.tipo)?(()=>{const pf=ptaFin(c);return pf?`<p class="nota" style="margin:6px 0">Termina en la puerta <b>${esc(nomPta(pf))}</b>.</p>`:`<p class="nota" style="margin:6px 0;color:#B3261E"><b>No termina en una puerta.</b> Toda ruta de evacuación termina en una puerta o salida. «Terminar en la puerta más cercana» lleva la punta a la puerta marcada más cercana (hasta 1,5 m); si no hay ninguna, marcala primero.</p><div class="fila" style="margin-bottom:6px"><button id="cFinPta"><span class="ms">door_open</span>Terminar en la puerta más cercana</button></div>`})():''}
+    ${esEvT(c.tipo)?`<div class="campo">Sale de (para el anexo de largos)<input id="cDesde" value="${esc(c.desde||'')}" placeholder="${esc(rutDesde({...c,desde:''})||'Ej.: Guardia, sala de espera')}"></div>`:''}
     <div class="campo">Observaciones<textarea id="cO">${esc(c.obs||'')}</textarea></div>
     <div class="fila"><button id="cSeguir"><span class="ms">timeline</span>Seguir dibujando</button><button id="cInv"><span class="ms">swap_horiz</span>Invertir sentido</button><button id="cEnd"><span class="ms">square_foot</span>Enderezar a 90°</button>${esCons(c)?'':'<button id="cCen" title="Lleva cada tramo al medio del pasillo; las rutas sucias, a 2/3 del ancho a la derecha"><span class="ms">align_horizontal_center</span>Centrar en el pasillo</button>'}<button id="cDup"><span class="ms">content_copy</span>Duplicar</button><button id="cVis"><span class="ms">${c.visible===false?'visibility':'visibility_off'}</span>${c.visible===false?'Mostrar':'Ocultar'}</button><button id="cDel" class="peligro"><span class="ms">delete</span>Eliminar</button></div>`;
     if(esEvT(c.tipo)){const fl=$('#cFl');if(fl&&fl.closest('.campo'))fl.closest('.campo').style.display='none'}
@@ -1913,7 +1915,7 @@ function detalle0(){
     {const b1=$('#cAnch'),bT=$('#cAnchT'),bV=$('#cAnchV');
      if(b1)b1.onclick=async()=>{try{estado('Midiendo el ancho del pasillo…');const r=await medirAnchoRuta(c);editarCirc(c.id,r,true);aviso(r.anchoMin?`Ancho mínimo del pasillo: ${nm(r.anchoMin)}.`:'No se pudo medir: la ruta no pasa entre paredes del plano base.')}catch(e){aviso('No se pudo medir: '+e.message)}};
      if(bT)bT.onclick=async()=>{const ls=circsPlano().filter(x=>esEvT(x.tipo)&&(!C()||x.cap===C().id));let n=0;for(const x of ls){try{const r=await medirAnchoRuta(x);editarCirc(x.id,r);n++;estado(`Midiendo ${n} de ${ls.length}…`)}catch(e){}}pintar();panel();const bajos=ls.filter(x=>+x.anchoMin>0&&+x.anchoMin<1.1).length;aviso(`Se midieron ${n} rutas.${bajos?` ${bajos} tienen un tramo de menos de 1,10 m: revisalas.`:''}`)};
-     if(bV)bV.onclick=()=>{S.verAncho=c.anchoPos;irA([[c.anchoPos[0]-40,c.anchoPos[1]-40],[c.anchoPos[0]+40,c.anchoPos[1]+40]])}}edS('#cH','horario');edS('#cF','frecuencia');edS('#cR','responsable');edS('#cM','medio');ed('#cO','obs');ed('#cCol','color');
+     if(bV)bV.onclick=()=>{S.verAncho=c.anchoPos;irA([[c.anchoPos[0]-40,c.anchoPos[1]-40],[c.anchoPos[0]+40,c.anchoPos[1]+40]])}}edS('#cH','horario');edS('#cF','frecuencia');edS('#cR','responsable');edS('#cM','medio');ed('#cO','obs');edS('#cDesde','desde');ed('#cCol','color');
     ed('#cC','cond');ed('#cFl','flechas',v=>v==='si');
     $('#cT').addEventListener('change',e=>{const t=tipo(e.target.value);editarCirc(c.id,{tipo:t.id,color:t.c,cond:t.cond});$('#cCol').value=t.c;$('#cC').value=t.cond});
     const cu=$('#cUnir');if(cu)cu.onchange=e=>editarCirc(c.id,{unir:e.target.checked},true);
@@ -2628,7 +2630,7 @@ const _inkBB={};async function inkBBox(p,tap){tap=tap||[];const key=p.id+'|'+(p.
 async function logoEstImg(p){const f=logoEstDe(p);if(!f)return null;try{return await cargarImg(f)}catch(e){return null}}
 function cargarImg(src){return new Promise((ok,mal)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=mal;i.src=src})}
 let croqCache=null;
-$('#dlgCroquis').addEventListener('input',()=>{croqCache=null});$('#dlgCroquis').addEventListener('change',()=>{croqCache=null});
+$('#dlgCroquis').addEventListener('input',()=>{croqCache=null});$('#dlgCroquis').addEventListener('change',e=>{croqCache=null;if(e.target&&(e.target.id==='qQue'||e.target.closest('#qCircs')))setTimeout(ponerAnxDet,0)});
 const titQ=(nom,p)=>{const nz=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim(),est=(p.est||'').split('·').pop().trim(),pl=(p.planta||'').trim();return nom+(est&&!nz(nom).includes(nz(est))?' · '+est:'')+(pl&&!nz(nom).includes(nz(pl))?' · '+pl:'')};
 let CQPG=0,CQLOCK=false;
 const cqMetaK=()=>'circuitos-hys-cq-meta-'+(S.pid||'')+'|'+(S.cap||'');
@@ -3020,7 +3022,7 @@ async function armarCroquis(){
 
 const TIPOS_ANX=/^(det|detc|dete|detm|detg|pul|sir|cen|iso|fmm|fcm|disp|ext|hid|roc|gas)$/;
 const marcsAnexo=()=>marcsPlano().filter(q=>TIPOS_ANX.test(q.tipo)&&(!C()||q.cap===C().id));
-const ponerAnxDet=()=>{const l=$('#qAnxDetL');if(l)l.hidden=!marcsAnexo().length;infoPaginas()};
+const ponerAnxDet=()=>{const l=$('#qAnxDetL');if(l)l.hidden=!marcsAnexo().length;const lr=$('#qAnxRutL');if(lr)lr.hidden=!rutasAnexo().length;infoPaginas()};
 // cuántas hojas suma el anexo de dispositivos (misma cuenta que armarAnexoDet, sin dibujar)
 function hojasAnexo(){const ck=$('#qAnxDet'),l=$('#qAnxDetL');if(!ck||!ck.checked||!l||l.hidden)return 0;const ms=marcsAnexo();if(!ms.length)return 0;
   const H=$('#qHoja').value==='a3'?297:210,m=8,rowH=5,yIni=m+24,yFin=H-m-18;
@@ -3029,11 +3031,11 @@ function hojasAnexo(){const ck=$('#qAnxDet'),l=$('#qAnxDetL');if(!ck||!ck.checke
   const nT=new Set(ms.map(tipo)).size,nS=new Set(ms.map(parte)).size;
   let y=yIni+6.5+4.6+4.1*Math.max(nT,nS)+4.1+4+6.5+5.6,h=1;
   for(let i=0;i<ms.length;i++){if(y+rowH>yFin){h++;y=yIni+5.6}y+=rowH}return h}
-function infoPaginas(){const e=$('#qPgInfo');if(!e)return;const k=hojasAnexo(),dosV=$('#qHoja').value==='a4v'&&$('#qJunto').value?1:0,r2=!dosV&&$('#qRef2')&&$('#qRef2').checked?1:0,n=1+r2+dosV+k,p=parseInt($('#qPg').value,10);
+function infoPaginas(){const e=$('#qPgInfo');if(!e)return;const kd=hojasAnexo(),kr=hojasAnexoRut(),k=kd+kr,dosV=$('#qHoja').value==='a4v'&&$('#qJunto').value?1:0,r2=!dosV&&$('#qRef2')&&$('#qRef2').checked?1:0,n=1+r2+dosV+k,p=parseInt($('#qPg').value,10);
   if(n<2){e.hidden=true;return}e.hidden=false;
-  e.innerHTML=`Este PDF tiene <b>${n} hojas</b>: ${dosV?'un plano por hoja 2':'croquis 1'}${r2?' + referencias 1':''}${k?' + anexo de dispositivos '+k:''}${r2||dosV?'':' (una más si las referencias no entran y pasan a una segunda hoja)'}.`+(isNaN(p)?' Completá la página donde empieza y te digo dónde termina.':` Empieza en la página ${p} y termina en la <b>${p+n-1}</b>; el plano siguiente empieza en la ${p+n}.`)+' Si el total de páginas queda chico, se corrige solo al descargar.'}
+  e.innerHTML=`Este PDF tiene <b>${n} hojas</b>: ${dosV?'un plano por hoja 2':'croquis 1'}${r2?' + referencias 1':''}${kd?' + anexo de dispositivos '+kd:''}${kr?' + anexo de largos de rutas '+kr:''}${r2||dosV?'':' (una más si las referencias no entran y pasan a una segunda hoja)'}.`+(isNaN(p)?' Completá la página donde empieza y te digo dónde termina.':` Empieza en la página ${p} y termina en la <b>${p+n-1}</b>; el plano siguiente empieza en la ${p+n}.`)+' Si el total de páginas queda chico, se corrige solo al descargar.'}
 ['#qPg','#qPgT'].forEach(id=>{const e=document.querySelector(id);if(e)e.addEventListener('input',()=>infoPaginas())});
-['#qHoja','#qRef2','#qAnxDet'].forEach(id=>{const e=document.querySelector(id);if(e)e.addEventListener('change',()=>infoPaginas())});
+['#qHoja','#qRef2','#qAnxDet','#qAnxRut','#qQue'].forEach(id=>{const e=document.querySelector(id);if(e)e.addEventListener('change',()=>infoPaginas())});
 async function armarAnexoDet(W,H,pg0){
   const ms=marcsAnexo();if(!ms.length)return[];
   const px=Math.min(W>300?12:16,99),m=8,u=v=>v*px,F=(w,sz)=>`${w} ${u(sz)}px "Plus Jakarta Sans",Helvetica,Arial,sans-serif`;
@@ -3065,19 +3067,84 @@ async function armarAnexoDet(W,H,pg0){
     let x=m;g.fillStyle='#3F4A50';g.font=F(500,2.6);g.textBaseline='middle';
     [f.n,f.cod,f.tipo,f.lz,f.sec,f.loc,f.obs||'—'].forEach((t,k)=>{const w=cols[k][1]*tw;g.font=F(k===1?700:500,2.6);g.fillText(corta(t,u(w-2)),u(x+1.2),u(y+rowH/2));x+=w});
     y+=rowH}
-  // encabezado y pie de cada hoja
+  await marcoAnexo(pages,W,H,px,m,'detalle de dispositivos',pg0);
+  return pages}
+// encabezado y pie de cada hoja de los anexos (dispositivos y largos de rutas)
+const cortaG=(g,t,ancho)=>{t=String(t);if(g.measureText(t).width<=ancho)return t;while(t.length>1&&g.measureText(t+'…').width>ancho)t=t.slice(0,-1);return t+'…'};
+async function marcoAnexo(pages,W,H,px,m,tema,pg0){
+  const u=v=>v*px,F=(w,sz)=>`${w} ${u(sz)}px "Plus Jakarta Sans",Helvetica,Arial,sans-serif`;
   const lg=await cargarImg(LOGO_HYSL).catch(()=>null);
   const hoy=new Date(),fch=`${String(hoy.getDate()).padStart(2,'0')}/${String(hoy.getMonth()+1).padStart(2,'0')}/${hoy.getFullYear()}`;
   const cod=$('#qCod').value.trim(),anx=$('#qAnx').value.trim(),pgT=$('#qPgT').value.trim();
-  pages.forEach((cv,i)=>{g=cv.getContext('2d');g.textBaseline='middle';g.textAlign='left';
+  pages.forEach((cv,i)=>{const g=cv.getContext('2d');g.textBaseline='middle';g.textAlign='left';
     g.fillStyle='#0D313F';g.fillRect(u(m),u(m),u(W-2*m),u(16));g.fillStyle='#fff';
     const l1=[cod?(/^c[oó]digo/i.test(cod)?cod:'Código: '+cod):'','Pág. '+(isNaN(pg0)?'s/d':String(pg0+i))+'/'+(pgT||'s/d')].filter(Boolean).join('   ·   '),l2=[anx?(/^anexo/i.test(anx)?anx:'Anexo: '+anx):'',fch].filter(Boolean).join('   ·   ');
-    g.font=F(700,5.6);g.fillText(corta(($('#qTitulo').value||'Plano')+' · Anexo: detalle de dispositivos ('+(i+1)+'/'+pages.length+')',u(W-2*m-110)),u(m+4),u(m+8));
+    g.font=F(700,5.6);const fin=' · Anexo: '+tema+' ('+(i+1)+'/'+pages.length+')',lib=u(W-2*m-(W>300?110:72));let sT=5.6;while(sT>4&&g.measureText(($('#qTitulo').value||'Plano')+fin).width>lib){sT-=.2;g.font=F(700,sT)}g.fillText(cortaG(g,$('#qTitulo').value||'Plano',lib-g.measureText(fin).width)+fin,u(m+4),u(m+8));
     g.textAlign='right';g.font=F(600,4);g.fillText(l1,u(W-m-4),u(m+5.2));g.fillText(l2,u(W-m-4),u(m+11));g.textAlign='left';
     const py=H-m-14;g.fillStyle='#0D313F';g.fillRect(u(m),u(py),u(W-2*m),u(.4));
-    if(lg){const lh=11,lw2=lh*lg.width/lg.height;g.drawImage(lg,u(W/2-lw2/2),u(py+1.8),u(lw2),u(lh))}
+    if(lg){const lw2=Math.min(11*lg.width/lg.height,W-2*m-172),lh=lw2*lg.height/lg.width;g.drawImage(lg,u(W/2-lw2/2),u(py+1.8+(11-lh)/2),u(lw2),u(lh))}
     g.fillStyle='#4A5560';g.font=F(600,2.8);g.textBaseline='top';g.fillText('Servicio de Higiene y Seguridad Laboral',u(m),u(py+2.5));g.font=F(500,2.6);g.fillText('Belén Pellegrini · Mat. MP LCOHSECH0383',u(m),u(py+6.5));
     g.textAlign='right';g.fillText('Marco: Ley 19.587 y Dto. 351/79 (condiciones de higiene y seguridad);',u(W-m),u(py+2.5));g.fillText('Res. SRT 905/2015 (funciones del Servicio de Higiene y Seguridad).',u(W-m),u(py+6.5));g.textAlign='left'});
+}
+/* Anexo con los largos de las rutas de evacuación (Belén, 30/12/2026): un plano con cada ruta numerada y una tabla con su largo.
+   Suma las rutas del archivo abierto y las de los otros archivos de Evacuación unidos a él por «Capas de información» (principales y secundarias suelen estar en archivos separados) */
+const LARGO_REF=40;
+function rutasAnexo(){const k=C();if(!k||(temaK(k)||{}).id!=='evac'||/^(sec:|aqui:|base|zonas)/.test(($('#qQue')||{}).value||''))return[];
+  const caps=new Set([k.id]);Object.values(S.capas).forEach(x=>{if(x.pid===S.pid&&(temaK(x)||{}).id==='evac'&&((k.capasVer||[]).includes(x.id)||(x.capasVer||[]).includes(k.id)))caps.add(x.id)});
+  const chk=[...document.querySelectorAll('#qCircs input')],no=new Set(chk.filter(i=>!i.checked).map(i=>i.value)),sec=c=>c.tipo==='evac'?0:1;
+  return Object.values(S.circ).filter(c=>c.pid===S.pid&&caps.has(c.cap)&&esEvT(c.tipo)&&(c.pts||[]).length>1&&!no.has(c.id)&&(c.visible!==false||chk.some(i=>i.checked&&i.value===c.id))).sort((a,b)=>sec(a)-sec(b)||rutCorta(a).localeCompare(rutCorta(b),'es',{numeric:true})||((a.creado||0)-(b.creado||0)))}
+const rutCorta=c=>nomRuta(c).replace(/^Evacuación( por servicio)? · /,'').split(' → ')[0];
+// de dónde sale: lo que se escribió en la ruta o, si no, el local con nombre más cercano a su inicio (hasta 12 m)
+function rutDesde(c){if((c.desde||'').trim())return c.desde.trim();const p=S.pl[c.pid],e=+(p&&p.escala)||0;if(!p||!e||c.pid!==S.pid)return'';const q=c.pts[0];let b=null;for(const L of locsPlano()){const n=(nomLoc(p,L)||'').trim();if(!n||L.x==null||LOC_GEN.test(n)||NO_SERV.test(n))continue;const d=Math.hypot(L.x-q[0],L.y-q[1]);if(d<=12*e&&(!b||d<b.d))b={d,n}}return b?'Cerca de '+b.n:''}
+function rutHasta(c){const m=ptaFin(c)||(c.pta&&S.marc[c.pta]);if(m){const n=nomPta(m);return/^AP-\d+/.test(n)?n.split(' · ').slice(0,2).join(' · '):n}const z=nomRuta(c).split(' → ').slice(1).join(' → ');return z||''}
+const ANXR={m:8,fila:5.4,cab:6,res:27,notas:15};
+// reparte las filas en hojas (la misma cuenta sirve para dibujar y para informar el total de páginas)
+function hojasTablaRut(n,H){const A=ANXR,y0=A.m+22,fin=H-A.m-18,h=[];let y=y0+A.res+A.cab,ini=0;for(let i=0;i<n;i++){if(y+A.fila>fin){h.push([ini,i]);ini=i;y=y0+A.cab}y+=A.fila}h.push([ini,n]);if(y+A.notas>fin)h.push([n,n]);return h}
+function hojasAnexoRut(){const ck=$('#qAnxRut'),l=$('#qAnxRutL');if(!ck||!ck.checked||!l||l.hidden)return 0;const n=rutasAnexo().length;return n?1+hojasTablaRut(n,$('#qHoja').value==='a3'?297:210).length:0}
+async function armarAnexoRut(W,H,pg0){
+  const cs=rutasAnexo(),p=P();if(!cs.length)return[];
+  await cargarLocs(p);await document.fonts.load('600 16px "Plus Jakarta Sans"').catch(()=>{});
+  const A=ANXR,m=A.m,px=W>300?12:14,u=v=>v*px,F=(w,s)=>`${w} ${u(s)}px "Plus Jakarta Sans",Helvetica,Arial,sans-serif`,pages=[];
+  const hoja=()=>{const c=document.createElement('canvas');c.width=Math.round(W*px);c.height=Math.round(H*px);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.textBaseline='middle';pages.push(c);return g};
+  const n1=v=>v==null?'s/d':v.toFixed(1).replace('.',','),sec=c=>c.tipo!=='evac';
+  const filas=cs.map((c,i)=>({n:i+1,c,nom:rutCorta(c),de:rutDesde(c)||'s/d',a:rutHasta(c),L:metros(c),an:+c.anchoMin>0?+c.anchoMin:null}));
+  /* hoja 1: plano con las rutas numeradas */
+  {const g=hoja(),G=giro(),RT=q=>rotP(q,G,p),x0=m,y0=m+19,w=W-2*m,h=H-y0-m-17-5;
+   const ib=await inkBBox(p,(C()&&C().tapar)||[]).catch(()=>null),q=cs.flatMap(c=>c.pts).concat(ib?[[ib[0],ib[1]],[ib[2],ib[1]],[ib[2],ib[3]],[ib[0],ib[3]]]:[]).map(RT),xx=q.map(a=>a[0]),yy=q.map(a=>a[1]);let r={x:Math.min(...xx),y:Math.min(...yy)};r.w=Math.max(...xx)-r.x;r.h=Math.max(...yy)-r.y;const pad=Math.max(r.w,r.h)*(ib?.02:.08);r={x:r.x-pad,y:r.y-pad,w:r.w+2*pad,h:r.h+2*pad};
+   const ar=w/h;if(r.w/r.h>ar){const nh=r.w/ar;r.y-=(nh-r.h)/2;r.h=nh}else{const nw=r.h*ar;r.x-=(nw-r.w)/2;r.w=nw}
+   const k=u(w)/r.w,T=a=>{const b=RT(a);return[u(x0)+(b[0]-r.x)*k,u(y0)+(b[1]-r.y)*k]};
+   let im;try{im=await cargarImg(await urlDe(p.hd||p.src))}catch(e){im=await cargarImg(await urlDe(p.src))}
+   g.save();g.beginPath();g.rect(u(x0),u(y0),u(w),u(h));g.clip();
+   g.save();g.translate(u(x0)-r.x*k,u(y0)-r.y*k);g.scale(k,k);g.translate(p.w/2,p.h/2);g.rotate(G*Math.PI/180);g.translate(-p.w/2,-p.h/2);g.imageSmoothingQuality='high';g.drawImage(im,0,0,p.w,p.h);g.restore();
+   g.fillStyle='rgba(255,255,255,.35)';g.fillRect(u(x0),u(y0),u(w),u(h));
+   const traza=z=>{z.forEach((a,i)=>{const b=T(a);i?g.lineTo(b[0],b[1]):g.moveTo(b[0],b[1])});g.closePath()};g.fillStyle='#fff';
+   if((p.recorte||[]).length){g.beginPath();g.rect(u(x0),u(y0),u(w),u(h));p.recorte.forEach(traza);g.fill('evenodd')}
+   for(const z of [...(p.quitar||[]),...((C()&&C().tapar)||[])]){if(!z||z.length<3)continue;g.beginPath();traza(z);g.fill()}
+   g.lineJoin=g.lineCap='round';
+   for(const f of filas.slice().reverse()){const b=f.c.pts.map(T),col=sec(f.c)?'#1565C0':'#1B8A3A';g.strokeStyle=g.fillStyle=col;g.lineWidth=u(.7);g.setLineDash(sec(f.c)?[u(2),u(1.6)]:[]);g.beginPath();b.forEach((a,i)=>i?g.lineTo(a[0],a[1]):g.moveTo(a[0],a[1]));g.stroke();g.setLineDash([]);
+     const z=b[b.length-1];let i=b.length-2;while(i>0&&Math.hypot(z[0]-b[i][0],z[1]-b[i][1])<1)i--;const tr=triF(z[0],z[1],Math.atan2(z[1]-b[i][1],z[0]-b[i][0]),u(2),true);g.beginPath();tr.forEach((a,i)=>i?g.lineTo(a[0],a[1]):g.moveTo(a[0],a[1]));g.closePath();g.fill()}
+   /* números al inicio de cada ruta, separados para que no se tapen */
+   const R=u(2.3),nu=filas.map(f=>{const a=T(f.c.pts[0]);return{f,o:a,x:a[0],y:a[1]}});
+   for(let it=0;it<80;it++){let mov=false;for(let i=0;i<nu.length;i++)for(let j=i+1;j<nu.length;j++){const a=nu[i],b=nu[j];let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>=2.1*R)continue;if(d<.01){dx=Math.cos(j);dy=Math.sin(j);d=1}const s=(2.1*R-Math.min(d,2.1*R))/2+.5;a.x-=dx/d*s;a.y-=dy/d*s;b.x+=dx/d*s;b.y+=dy/d*s;mov=true}if(!mov)break}
+   for(const q of nu){if(Math.hypot(q.x-q.o[0],q.y-q.o[1])>R*.6){g.strokeStyle='#0D313F';g.lineWidth=u(.25);g.beginPath();g.moveTo(q.o[0],q.o[1]);g.lineTo(q.x,q.y);g.stroke()}}
+   for(const q of nu){g.fillStyle=sec(q.f.c)?'#1565C0':'#1B8A3A';g.strokeStyle='#fff';g.lineWidth=u(.4);g.beginPath();g.arc(q.x,q.y,R,0,7);g.fill();g.stroke();g.fillStyle='#fff';g.font=F(800,2.4);g.textAlign='center';g.fillText(String(q.f.n),q.x,q.y+u(.1))}
+   g.restore();g.textAlign='left';
+   const yl=y0+h+2.8;let xl=m;for(const [on,col,tx,d] of [[filas.some(f=>!sec(f.c)),'#1B8A3A','Ruta principal',[]],[filas.some(f=>sec(f.c)),'#1565C0','Ruta secundaria',[u(2),u(1.6)]]]){if(!on)continue;g.strokeStyle=col;g.lineWidth=u(.9);g.setLineDash(d);g.beginPath();g.moveTo(u(xl),u(yl));g.lineTo(u(xl+10),u(yl));g.stroke();g.setLineDash([]);g.fillStyle='#0D313F';g.font=F(600,2.8);g.fillText(tx,u(xl+12),u(yl));xl+=44}
+   g.fillStyle='#3F4A50';g.font=F(500,2.8);g.fillText('El número marca dónde empieza cada ruta: su largo está en la tabla de la hoja siguiente.',u(xl),u(yl))}
+  /* tabla */
+  const conL=filas.filter(f=>f.L!=null),tw=W-2*m,cols=[['N.º',.045],['Ruta',.17],['Desde',.285],['Hasta',.23],['Largo (m)',.075],['Ancho mín. (m)',.085],['Referencia de '+LARGO_REF+' m',.11]];
+  hojasTablaRut(filas.length,H).forEach(([a,b],h)=>{const g=hoja();let y=m+22;
+   if(!h){g.fillStyle='#0D313F';g.font=F(700,4.2);g.fillText('Resumen',u(m),u(y+2));
+     const cR=[.2,.1,.13,.13,.13,.15],hd=['','Rutas','Más corta (m)','Más larga (m)','Promedio (m)','Pasan '+LARGO_REF+' m'];let yy=y+7.5;
+     const ren=(v,w,c)=>{let x=m;g.font=F(w,2.8);g.fillStyle=c;v.forEach((t,i)=>{g.fillText(t,u(x+(i?0:1.2)),u(yy));x+=cR[i]*tw});yy+=4.6};ren(hd,700,'#254F6B');
+     for(const [t,ls] of [['Principales',filas.filter(f=>!sec(f.c))],['Secundarias',filas.filter(f=>sec(f.c))]]){const L=ls.map(f=>f.L).filter(v=>v!=null);ren([t,String(ls.length),L.length?n1(Math.min(...L)):'s/d',L.length?n1(Math.max(...L)):'s/d',L.length?n1(L.reduce((s,v)=>s+v,0)/L.length):'s/d',L.length?String(L.filter(v=>v>LARGO_REF).length):'s/d'],500,'#3F4A50')}
+     y+=ANXR.res}
+   if(b>a){let x=m;g.fillStyle='#5894A7';g.fillRect(u(m),u(y),u(tw),u(A.cab));g.fillStyle='#fff';g.font=F(700,2.7);cols.forEach(([t,w])=>{g.fillText(cortaG(g,t,u(w*tw-1.6)),u(x+1.2),u(y+A.cab/2));x+=w*tw});y+=A.cab}
+   for(let i=a;i<b;i++){const f=filas[i],pasa=f.L!=null&&f.L>LARGO_REF;if(i%2===0){g.fillStyle='#E6EFF2';g.fillRect(u(m),u(y),u(tw),u(A.fila))}
+     let x=m;[String(f.n),f.nom,f.de,f.a||'No termina en una salida marcada',n1(f.L),f.an==null?'s/d':f.an.toFixed(2).replace('.',','),f.L==null?'s/d':pasa?'Pasa por '+n1(f.L-LARGO_REF)+' m':'No la pasa'].forEach((t,k)=>{const w=cols[k][1]*tw,mal=(k===3&&!f.a)||(k===4&&pasa)||(k===6&&pasa)||(k===5&&f.an!=null&&f.an<1.1);g.fillStyle=mal?'#B71C1C':'#3F4A50';g.font=F(k===4||mal?700:500,2.7);g.fillText(cortaG(g,t,u(w-2)),u(x+1.2),u(y+A.fila/2));x+=w*1});
+     y+=A.fila}
+   if(b===filas.length&&(h===hojasTablaRut(filas.length,H).length-1)){y+=3.4;g.fillStyle='#4A5560';g.font=F(500,2.5);['Largo: medido sobre el plano por el recorrido dibujado, desde el número hasta la salida. Ancho mínimo: el del pasillo, de pared a pared; no incluye las puertas. Confirmar en el lugar.','Referencia de '+LARGO_REF+' m: Dto. 351/79, Anexo VII. Es el máximo hasta la caja de escalera en pisos altos (3.2.3.2) y, en planta baja, hasta una salida en locales interiores para más de 200 personas (3.2.2).','En rojo: rutas que pasan los '+LARGO_REF+' m, pasillos de menos de 1,10 m y rutas que no terminan en una salida marcada.'].forEach(t=>{g.fillText(cortaG(g,t,u(tw)),u(m),u(y));y+=4})}});
+  await marcoAnexo(pages,W,H,px,m,'largos de rutas',pg0);
   return pages}
 const bajarPdf=async(ms)=>{const pre=C()?'Croquis':'Croquis circuitos',$m=$(ms);let avisoTotal='';
   if(!dl){$m.textContent='La descarga no está disponible en esta vista.';return}
@@ -3086,11 +3153,12 @@ const bajarPdf=async(ms)=>{const pre=C()?'Croquis':'Croquis circuitos',$m=$(ms);
   try{
     await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
     let {c,c2,W,H}=croqCache||(croqCache=await armarJ());
-    {const n=1+(c2?1:0)+hojasAnexo(),p=parseInt($('#qPg').value,10),t=parseInt($('#qPgT').value,10),fin=p+n-1;if(t<fin){$('#qPgT').value=String(fin);cqMetaGuardar();infoPaginas();$m.textContent=`El total de páginas (${t}) era menor que las hojas de este PDF: lo pasé a ${fin} y vuelvo a armar el croquis…`;croqCache=null;({c,c2,W,H}=croqCache=await armarJ());avisoTotal=`Ojo: el total de páginas quedó en ${fin} (antes decía ${t}). `}}
+    {const n=1+(c2?1:0)+hojasAnexo()+hojasAnexoRut(),p=parseInt($('#qPg').value,10),t=parseInt($('#qPgT').value,10),fin=p+n-1;if(t<fin){$('#qPgT').value=String(fin);cqMetaGuardar();infoPaginas();$m.textContent=`El total de páginas (${t}) era menor que las hojas de este PDF: lo pasé a ${fin} y vuelvo a armar el croquis…`;croqCache=null;({c,c2,W,H}=croqCache=await armarJ());avisoTotal=`Ojo: el total de páginas quedó en ${fin} (antes decía ${t}). `}}
     const doc=new window.jspdf.jsPDF({orientation:W>H?'landscape':'portrait',unit:'mm',format:[W,H]});
     doc.addImage(c.toDataURL('image/jpeg',.93),'JPEG',0,0,W,H,undefined,'FAST');
     if(c2){doc.addPage([W,H],W>H?'landscape':'portrait');doc.addImage(c2.toDataURL('image/jpeg',.93),'JPEG',0,0,W,H,undefined,'FAST')}
     if($('#qAnxDet')&&$('#qAnxDet').checked&&!$('#qAnxDetL').hidden){$m.textContent='Armando el anexo con el detalle de los dispositivos…';const Wa=Math.max(W,H),Ha=Math.min(W,H);const pa=await armarAnexoDet(Wa,Ha,parseInt($('#qPg').value,10)+(c2?2:1));for(let i=0;i<pa.length;i++){$m.textContent=`Sumando el anexo: hoja ${i+1} de ${pa.length}…`;await new Promise(r=>setTimeout(r,0));doc.addPage([Wa,Ha],'landscape');doc.addImage(pa[i].toDataURL('image/jpeg',.93),'JPEG',0,0,Wa,Ha,undefined,'FAST')}}
+    if(hojasAnexoRut()){$m.textContent='Armando el anexo con los largos de las rutas…';const Wa=Math.max(W,H),Ha=Math.min(W,H);const pr=await armarAnexoRut(Wa,Ha,parseInt($('#qPg').value,10)+(c2?2:1)+hojasAnexo());for(let i=0;i<pr.length;i++){$m.textContent=`Sumando el anexo de rutas: hoja ${i+1} de ${pr.length}…`;await new Promise(r=>setTimeout(r,0));doc.addPage([Wa,Ha],'landscape');doc.addImage(pr[i].toDataURL('image/jpeg',.93),'JPEG',0,0,Wa,Ha,undefined,'FAST')}}
     $m.textContent='Guardando el PDF…';await new Promise(r=>setTimeout(r,0));
     await dl.save({filename:nombreArchivo(pre)+'.pdf',data:doc.output('blob')});
     $m.textContent=avisoTotal+'Croquis descargado. Abrilo y imprimilo en «Tamaño real» o «100 %», en hoja '+(Math.max(W,H)>300?'A3':'A4')+(W<H?' vertical':'')+'.';
